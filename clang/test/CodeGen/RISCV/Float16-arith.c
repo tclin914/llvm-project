@@ -55,8 +55,10 @@ void f16_add() {
 // NOHALF-RV32-SAME: () #[[ATTR0]] {
 // NOHALF-RV32-NEXT:  entry:
 // NOHALF-RV32-NEXT:    [[TMP0:%.*]] = load half, ptr @y, align 2
+// NOHALF-RV32-NEXT:    [[EXT:%.*]] = fpext half [[TMP0]] to float
 // NOHALF-RV32-NEXT:    [[TMP1:%.*]] = load half, ptr @z, align 2
-// NOHALF-RV32-NEXT:    [[CMP:%.*]] = fcmp oeq half [[TMP0]], [[TMP1]]
+// NOHALF-RV32-NEXT:    [[EXT1:%.*]] = fpext half [[TMP1]] to float
+// NOHALF-RV32-NEXT:    [[CMP:%.*]] = fcmp oeq float [[EXT]], [[EXT1]]
 // NOHALF-RV32-NEXT:    [[CONV:%.*]] = zext i1 [[CMP]] to i32
 // NOHALF-RV32-NEXT:    ret i32 [[CONV]]
 //
@@ -64,8 +66,10 @@ void f16_add() {
 // NOHALF-RV64-SAME: () #[[ATTR0]] {
 // NOHALF-RV64-NEXT:  entry:
 // NOHALF-RV64-NEXT:    [[TMP0:%.*]] = load half, ptr @y, align 2
+// NOHALF-RV64-NEXT:    [[EXT:%.*]] = fpext half [[TMP0]] to float
 // NOHALF-RV64-NEXT:    [[TMP1:%.*]] = load half, ptr @z, align 2
-// NOHALF-RV64-NEXT:    [[CMP:%.*]] = fcmp oeq half [[TMP0]], [[TMP1]]
+// NOHALF-RV64-NEXT:    [[EXT1:%.*]] = fpext half [[TMP1]] to float
+// NOHALF-RV64-NEXT:    [[CMP:%.*]] = fcmp oeq float [[EXT]], [[EXT1]]
 // NOHALF-RV64-NEXT:    [[CONV:%.*]] = zext i1 [[CMP]] to i32
 // NOHALF-RV64-NEXT:    ret i32 [[CONV]]
 //

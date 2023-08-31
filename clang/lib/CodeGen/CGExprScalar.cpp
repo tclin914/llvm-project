@@ -4301,7 +4301,8 @@ Value *ScalarExprEmitter::EmitCompare(const BinaryOperator *E,
     Result = CGF.CGM.getCXXABI().EmitMemberPointerComparison(
                    CGF, LHS, RHS, MPT, E->getOpcode() == BO_NE);
   } else if (!LHSTy->isAnyComplexType() && !RHSTy->isAnyComplexType()) {
-    BinOpInfo BOInfo = EmitBinOps(E);
+    QualType promotionTy = getPromotionType(LHSTy);
+    BinOpInfo BOInfo = EmitBinOps(E, promotionTy);
     Value *LHS = BOInfo.LHS;
     Value *RHS = BOInfo.RHS;
 

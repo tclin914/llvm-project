@@ -201,3 +201,9 @@ let Predicates = [HasShortForwardBranchOpt, IsRV64] in
 def : Pat<(sext_inreg (abs 33signbits_node:$rs1), i32),
           (PseudoCCSUBW (i64 GPR:$rs1), (i64 X0), /* COND_LT */ 2,
            (i64 GPR:$rs1), (i64 X0), (i64 GPR:$rs1))>;
+
+let Predicates = [HasShortForwardBranchOpt] in
+def : Pat<(riscv_selectcc_frag:$cc (XLenVT GPR:$lhs), 0, cond,
+                                   (XLenVT GPR:$truev), GPR:$falsev),
+          (PseudoCCMOVGPR GPR:$lhs, (XLenVT X0), (IntCCtoRISCVCC $cc),
+                          GPR:$falsev, GPR:$truev)>;

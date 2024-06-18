@@ -1083,15 +1083,15 @@ define i64 @select_andi(i64 %A, i64 %C, i1 zeroext %cond) {
 ;
 ; RV32SFB-LABEL: select_andi:
 ; RV32SFB:       # %bb.0: # %entry
-; RV32SFB-NEXT:    mv a1, a3
+; RV32SFB-NEXT:    li a1, 0
 ; RV32SFB-NEXT:    bnez a4, .LBB25_2
 ; RV32SFB-NEXT:  # %bb.1: # %entry
 ; RV32SFB-NEXT:    andi a2, a0, 567
 ; RV32SFB-NEXT:  .LBB25_2: # %entry
 ; RV32SFB-NEXT:    mv a0, a2
-; RV32SFB-NEXT:    bnez a4, .LBB25_4
+; RV32SFB-NEXT:    beqz a4, .LBB25_4
 ; RV32SFB-NEXT:  # %bb.3: # %entry
-; RV32SFB-NEXT:    li a1, 0
+; RV32SFB-NEXT:    mv a1, a3
 ; RV32SFB-NEXT:  .LBB25_4: # %entry
 ; RV32SFB-NEXT:    ret
 entry:
@@ -1222,16 +1222,18 @@ define i64 @select_slli(i64 %A, i64 %C, i1 zeroext %cond) {
 ;
 ; RV32SFB-LABEL: select_slli:
 ; RV32SFB:       # %bb.0: # %entry
-; RV32SFB-NEXT:    mv a1, a0
-; RV32SFB-NEXT:    mv a0, a2
+; RV32SFB-NEXT:    li a1, 0
+; RV32SFB-NEXT:    mv a5, a0
 ; RV32SFB-NEXT:    beqz a4, .LBB28_2
 ; RV32SFB-NEXT:  # %bb.1: # %entry
-; RV32SFB-NEXT:    mv a1, a3
+; RV32SFB-NEXT:    mv a1, a2
 ; RV32SFB-NEXT:  .LBB28_2: # %entry
-; RV32SFB-NEXT:    bnez a4, .LBB28_4
+; RV32SFB-NEXT:    beqz a4, .LBB28_4
 ; RV32SFB-NEXT:  # %bb.3: # %entry
-; RV32SFB-NEXT:    li a0, 0
+; RV32SFB-NEXT:    mv a5, a3
 ; RV32SFB-NEXT:  .LBB28_4: # %entry
+; RV32SFB-NEXT:    mv a0, a1
+; RV32SFB-NEXT:    mv a1, a5
 ; RV32SFB-NEXT:    ret
 entry:
  %0 = shl i64 %A, 32
@@ -1269,16 +1271,17 @@ define i64 @select_srli(i64 %A, i64 %C, i1 zeroext %cond) {
 ;
 ; RV32SFB-LABEL: select_srli:
 ; RV32SFB:       # %bb.0: # %entry
+; RV32SFB-NEXT:    li a5, 0
 ; RV32SFB-NEXT:    mv a0, a2
-; RV32SFB-NEXT:    bnez a4, .LBB29_2
+; RV32SFB-NEXT:    beqz a4, .LBB29_2
 ; RV32SFB-NEXT:  # %bb.1: # %entry
-; RV32SFB-NEXT:    li a3, 0
+; RV32SFB-NEXT:    mv a5, a3
 ; RV32SFB-NEXT:  .LBB29_2: # %entry
 ; RV32SFB-NEXT:    bnez a4, .LBB29_4
 ; RV32SFB-NEXT:  # %bb.3: # %entry
 ; RV32SFB-NEXT:    srli a0, a1, 3
 ; RV32SFB-NEXT:  .LBB29_4: # %entry
-; RV32SFB-NEXT:    mv a1, a3
+; RV32SFB-NEXT:    mv a1, a5
 ; RV32SFB-NEXT:    ret
 entry:
  %0 = lshr i64 %A, 35

@@ -2085,7 +2085,13 @@ static bool canCombineFPFusedMultiply(const MachineInstr &Root,
                                       bool DoRegPressureReduce) {
   if (!MO.isReg() || !MO.getReg().isVirtual())
     return false;
+
+  const TargetLowering &TLI = *Root.getMF()->getSubtarget().getTargetLowering();
   const MachineRegisterInfo &MRI = Root.getMF()->getRegInfo();
+  LLT DstType = MRI.getType(MO.getReg());
+  if (!TLI.isFMAFasterThanFMulAndFAdd(*Root.getMF(), DstType))
+    return false;
+
   MachineInstr *MI = MRI.getVRegDef(MO.getReg());
   if (!MI || !isFMUL(MI->getOpcode()))
     return false;

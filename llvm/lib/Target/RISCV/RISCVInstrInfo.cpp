@@ -2086,14 +2086,15 @@ static bool canCombineFPFusedMultiply(const MachineInstr &Root,
   if (!MO.isReg() || !MO.getReg().isVirtual())
     return false;
 
-  const TargetLowering &TLI = *Root.getMF()->getSubtarget().getTargetLowering();
   const MachineRegisterInfo &MRI = Root.getMF()->getRegInfo();
-  LLT DstType = MRI.getType(MO.getReg());
-  if (!TLI.isFMAFasterThanFMulAndFAdd(*Root.getMF(), DstType))
-    return false;
+  const TargetLowering &TLI = *Root.getMF()->getSubtarget().getTargetLowering();
 
   MachineInstr *MI = MRI.getVRegDef(MO.getReg());
   if (!MI || !isFMUL(MI->getOpcode()))
+    return false;
+
+  LLT DstType = MRI.getType(MO.getReg());
+  if (!TLI.isFMAFasterThanFMulAndFAdd(*Root.getMF(), DstType))
     return false;
 
   if (!Root.getFlag(MachineInstr::MIFlag::FmContract) ||

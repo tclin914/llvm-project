@@ -20989,6 +20989,22 @@ bool RISCVTargetLowering::isFMAFasterThanFMulAndFAdd(const MachineFunction &MF,
   return false;
 }
 
+bool RISCVTargetLowering::isFMAFasterThanFMulAndFAdd(const MachineFunction &MF,
+                                                     LLT Ty) const {
+  switch (Ty.getScalarSizeInBits()) {
+  case MVT::f16:
+    return isFMAFasterThanFMulAndFAdd(MF, MVT::f16);
+  case MVT::f32:
+    return isFMAFasterThanFMulAndFAdd(MF, MVT::f32);
+  case MVT::f64:
+    return isFMAFasterThanFMulAndFAdd(MF, MVT::f64);
+  default:
+    break;
+  }
+
+  return false;
+}
+
 ISD::NodeType RISCVTargetLowering::getExtendForAtomicCmpSwapArg() const {
   // Zacas will use amocas.w which does not require extension.
   return Subtarget.hasStdExtZacas() ? ISD::ANY_EXTEND : ISD::SIGN_EXTEND;

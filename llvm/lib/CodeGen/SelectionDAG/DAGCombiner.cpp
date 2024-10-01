@@ -754,8 +754,9 @@ namespace {
 
     /// Helper function to calculate whether the given Load/Store can have its
     /// width reduced to ExtVT.
-    bool isLegalNarrowLdSt(LSBaseSDNode *LDSTN, ISD::LoadExtType ExtType,
-                           EVT &MemVT, unsigned ShAmt = 0);
+    bool isLegalNarrowLdSt(SDNode *N, LSBaseSDNode *LDSTN,
+                           ISD::LoadExtType ExtType, EVT &MemVT,
+                           unsigned ShAmt = 0);
 
     /// Used by BackwardsPropagateMask to find suitable loads.
     bool SearchForAndLoads(SDNode *N, SmallVectorImpl<LoadSDNode*> &Loads,
@@ -6548,7 +6549,7 @@ bool DAGCombiner::isAndLoadExtLoad(ConstantSDNode *AndC, LoadSDNode *LoadN,
   return true;
 }
 
-bool DAGCombiner::isLegalNarrowLdSt(LSBaseSDNode *LDST,
+bool DAGCombiner::isLegalNarrowLdSt(SDNode *N, LSBaseSDNode *LDST,
                                     ISD::LoadExtType ExtType, EVT &MemVT,
                                     unsigned ShAmt) {
   if (!LDST)
@@ -6598,8 +6599,22 @@ bool DAGCombiner::isLegalNarrowLdSt(LSBaseSDNode *LDST,
     LoadSDNode *Load = cast<LoadSDNode>(LDST);
     // Don't transform one with multiple uses, this would require adding a new
     // load.
-    if (!SDValue(Load, 0).hasOneUse())
-      return false;
+    if (!SDValue(Load, 0).hasOneUse()) {
+      for (SDNode::use_iterator UI = Load->use_begin(), UE = Load->use_end();
+           UI != UE; ++UI) {
+        SDNode *User = *UI;
+        // One of the Load's user is And.
+        if (User == N)
+          continue;
+        if (User->getOpcode() == ISD::TokenFactor)
+          continue;
+        StoreSDNode *ST = dyn_cast<StoreSDNode>(User);
+        if (!ST)
+          return false;
+        if (ST->getMemoryVT() != MemVT)
+          return false;
+      }
+    }
 
     if (LegalOperations &&
         !TLI.isLoadExtLegal(ExtType, Load->getValueType(0), MemVT))
@@ -6663,7 +6678,7 @@ bool DAGCombiner::SearchForAndLoads(SDNode *N,
       auto *Load = cast<LoadSDNode>(Op);
       EVT ExtVT;
       if (isAndLoadExtLoad(Mask, Load, Load->getValueType(0), ExtVT) &&
-          isLegalNarrowLdSt(Load, ISD::ZEXTLOAD, ExtVT)) {
+          isLegalNarrowLdSt(N, Load, ISD::ZEXTLOAD, ExtVT)) {
 
         // ZEXTLOAD is already small enough.
         if (Load->getExtensionType() == ISD::ZEXTLOAD &&
@@ -14733,8 +14748,7 @@ SDValue DAGCombiner::reduceLoadWidth(SDNode *N) {
   LoadSDNode *LN0 = cast<LoadSDNode>(N0);
   // Reducing the width of a volatile load is illegal.  For atomics, we may be
   // able to reduce the width provided we never widen again. (see D66309)
-  if (!LN0->isSimple() ||
-      !isLegalNarrowLdSt(LN0, ExtType, ExtVT, ShAmt))
+  if (!LN0->isSimple() || !isLegalNarrowLdSt(N, LN0, ExtType, ExtVT, ShAmt))
     return SDValue();
 
   auto AdjustBigEndianShift = [&](unsigned ShAmt) {
@@ -14772,7 +14786,7 @@ SDValue DAGCombiner::reduceLoadWidth(SDNode *N) {
 
   // Replace the old load's chain with the new load's chain.
   WorklistRemover DeadNodes(*this);
-  DAG.ReplaceAllUsesOfValueWith(N0.getValue(1), Load.getValue(1));
+  DAG.ReplaceAllUsesWith(N0.getNode(), &Load);
 
   // Shift the result left, if we've swallowed a left shift.
   SDValue Result = Load;

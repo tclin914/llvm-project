@@ -455,7 +455,7 @@ RISCVLegalizerInfo::RISCVLegalizerInfo(const RISCVSubtarget &ST)
         .lower();
   }
 
-  if (ST.hasStdExtM()) {
+  if (ST.hasDIV()) {
     getActionDefinitionsBuilder({G_UDIV, G_SDIV, G_UREM, G_SREM})
         .legalFor({s32, sXLen})
         .libcallFor({sDoubleXLen})

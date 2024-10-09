@@ -1425,3 +1425,7 @@ def FeatureForcedSWShadowStack : SubtargetFeature<
     "forced-sw-shadow-stack", "HasForcedSWShadowStack", "true",
     "Implement shadow stack with software.">;
 def HasForcedSWShadowStack : Predicate<"Subtarget->hasForcedSWShadowStack()">;
+
+def FeatureDIV
+    : SubtargetFeature<"div", "HasDIV", "true", "Supports DIV instruction.">;
+def HasDIV : Predicate<"Subtarget->hasDIV()">;

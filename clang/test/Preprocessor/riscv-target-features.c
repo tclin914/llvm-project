@@ -323,6 +323,15 @@
 // CHECK-M-EXT: __riscv_muldiv 1
 
 // RUN: %clang --target=riscv32-unknown-linux-gnu \
+// RUN:   -march=rv32im -mno-div -E -dM %s \
+// RUN:   -o - | FileCheck --check-prefix=CHECK-M-EXT %s
+// RUN: %clang --target=riscv64-unknown-linux-gnu \
+// RUN:   -march=rv64im -mno-div -E -dM %s \
+// RUN:   -o - | FileCheck --check-prefix=CHECK-M-EXT %s
+// CHECK-MNO-DIV-NOT: __riscv_div 1
+// CHECK-MNO-DIV-EXT-NOT: __riscv_muldiv 1
+
+// RUN: %clang --target=riscv32-unknown-linux-gnu \
 // RUN:   -march=rv32ishcounterenw -E -dM %s \
 // RUN:   -o - | FileCheck --check-prefix=CHECK-SHCOUNTERENW-EXT %s
 // RUN: %clang --target=riscv64-unknown-linux-gnu \

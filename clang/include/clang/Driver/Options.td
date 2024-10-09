@@ -4918,6 +4918,10 @@ def mforced_sw_shadow_stack : Flag<["-"], "mforced-sw-shadow-stack">, Group<m_ri
   HelpText<"Force using software shadow stack when shadow-stack enabled">;
 def mno_forced_sw_shadow_stack : Flag<["-"], "mno-forced-sw-shadow-stack">, Group<m_riscv_Features_Group>,
   HelpText<"Not force using software shadow stack when shadow-stack enabled">;
+def mdiv : Flag<["-"], "mdiv">, Group<m_riscv_Features_Group>,
+  HelpText<"Use hardware instructions for integer division">;
+def mno_div : Flag<["-"], "mno-div">, Group<m_riscv_Features_Group>,
+  HelpText<"Disable using hardware instructions for integer division">;
 } // let Flags = [TargetSpecific]
 let Flags = [TargetSpecific] in {
 def menable_experimental_extensions : Flag<["-"], "menable-experimental-extensions">, Group<m_Group>,

@@ -61,6 +61,18 @@
 // UWTABLE: "-funwind-tables=2"
 // NOUWTABLE-NOT: "-funwind-tables=2"
 
+// RUN: %clang --target=riscv32-unknown-elf -### %s -mdiv 2>&1 | FileCheck %s -check-prefix=DIV
+// RUN: %clang --target=riscv32-unknown-elf -### %s -mno-div 2>&1 | FileCheck %s -check-prefix=NO-DIV
+
+// DIV: "-target-feature" "+div"
+// NO-DIV: "-target-feature" "-div"
+// DEFAULT: "-target-feature" "+div"
+// DEFAULT-NOT: "-target-feature" "-div"
+
+// RUN: not %clang --target=riscv32-unknown-elf -march=rv32i -### %s -mdiv 2>&1 | FileCheck %s -check-prefix=DIV-ER
+
+// DIV-ER: clang: error: unsupported option '-mdiv' for target 'rv32i'
+
 // RUN: %clang --target=riscv32-linux -### %s -fsyntax-only 2>&1 \
 // RUN:   | FileCheck %s -check-prefix=DEFAULT-LINUX
 // RUN: %clang --target=riscv64-linux -### %s -fsyntax-only 2>&1 \

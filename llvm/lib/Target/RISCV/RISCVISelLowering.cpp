@@ -329,7 +329,7 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
     setOperationAction(ISD::MUL, MVT::i64, Custom);
   }
 
-  if (!Subtarget.hasStdExtM()) {
+  if (!Subtarget.hasDIV()) {
     setOperationAction({ISD::SDIV, ISD::UDIV, ISD::SREM, ISD::UREM}, XLenVT,
                        Expand);
   } else if (Subtarget.is64Bit()) {
@@ -12683,7 +12683,7 @@ void RISCVTargetLowering::ReplaceNodeResults(SDNode *N,
   case ISD::UREM: {
     MVT VT = N->getSimpleValueType(0);
     assert((VT == MVT::i8 || VT == MVT::i16 || VT == MVT::i32) &&
-           Subtarget.is64Bit() && Subtarget.hasStdExtM() &&
+           Subtarget.is64Bit() && Subtarget.hasDIV() &&
            "Unexpected custom legalisation");
     // Don't promote division/remainder by constant since we should expand those
     // to multiply by magic constant.

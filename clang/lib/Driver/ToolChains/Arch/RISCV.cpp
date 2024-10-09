@@ -179,6 +179,15 @@ void riscv::getRISCVTargetFeatures(const Driver &D, const llvm::Triple &Triple,
     Features.push_back("+unaligned-vector-mem");
   }
 
+  // -mdiv is default if m extension is enabled.
+  if (llvm::is_contained(Features, "+m"))
+    Features.push_back("+div");
+  else if (const Arg *A = Args.getLastArg(options::OPT_mdiv, options::OPT_mno_div)) {
+    if (A->getOption().matches(options::OPT_mdiv))
+      D.Diag(clang::diag::err_drv_unsupported_opt_for_target)
+          << A->getAsString(Args) << MArch;
+  }
+
   // Now add any that the user explicitly requested on the command line,
   // which may override the defaults.
   handleTargetFeaturesGroup(D, Triple, Args, Features,

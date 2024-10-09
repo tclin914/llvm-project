@@ -173,7 +173,7 @@ void RISCVTargetInfo::getTargetDefines(const LangOptions &Opts,
   if (ISAInfo->hasExtension("zmmul"))
     Builder.defineMacro("__riscv_mul");
 
-  if (ISAInfo->hasExtension("m")) {
+  if (HasDIV) {
     Builder.defineMacro("__riscv_div");
     Builder.defineMacro("__riscv_muldiv");
   }
@@ -306,6 +306,7 @@ bool RISCVTargetInfo::hasFeature(StringRef Feature) const {
                     .Case("32bit", !Is64Bit)
                     .Case("64bit", Is64Bit)
                     .Case("experimental", HasExperimental)
+                    .Case("div", HasDIV)
                     .Default(std::nullopt);
   if (Result)
     return *Result;
@@ -341,6 +342,8 @@ bool RISCVTargetInfo::handleTargetFeatures(std::vector<std::string> &Features,
 
   if (llvm::is_contained(Features, "+experimental"))
     HasExperimental = true;
+
+  HasDIV = llvm::is_contained(Features, "+div");
 
   if (ABI == "ilp32e" && ISAInfo->hasExtension("d")) {
     Diags.Report(diag::err_invalid_feature_combination)

@@ -35,7 +35,7 @@ def MULHU   : ALU_rr<0b0000001, 0b011, "mulhu", Commutable=1>,
               Sched<[WriteIMul, ReadIMul, ReadIMul]>;
 } // Predicates = [HasStdExtZmmul]
 
-let Predicates = [HasStdExtM] in {
+let Predicates = [HasStdExtM, HasDIV] in {
 def DIV     : ALU_rr<0b0000001, 0b100, "div">,
               Sched<[WriteIDiv, ReadIDiv, ReadIDiv]>;
 def DIVU    : ALU_rr<0b0000001, 0b101, "divu">,
@@ -51,7 +51,7 @@ def MULW    : ALUW_rr<0b0000001, 0b000, "mulw", Commutable=1>,
               Sched<[WriteIMul32, ReadIMul32, ReadIMul32]>;
 } // Predicates = [HasStdExtZmmul, IsRV64]
 
-let Predicates = [HasStdExtM, IsRV64], IsSignExtendingOpW = 1 in {
+let Predicates = [HasStdExtM, HasDIV, IsRV64], IsSignExtendingOpW = 1 in {
 def DIVW    : ALUW_rr<0b0000001, 0b100, "divw">,
               Sched<[WriteIDiv32, ReadIDiv32, ReadIDiv32]>;
 def DIVUW   : ALUW_rr<0b0000001, 0b101, "divuw">,
@@ -73,7 +73,7 @@ def : PatGprGpr<mulhu, MULHU>;
 def : PatGprGpr<riscv_mulhsu, MULHSU>;
 } // Predicates = [HasStdExtZmmul]
 
-let Predicates = [HasStdExtM] in {
+let Predicates = [HasStdExtM, HasDIV] in {
 def : PatGprGpr<sdiv, DIV>;
 def : PatGprGpr<udiv, DIVU>;
 def : PatGprGpr<srem, REM>;
@@ -84,7 +84,7 @@ def : PatGprGpr<urem, REMU>;
 let Predicates = [HasStdExtZmmul, IsRV64] in
 def : PatGprGpr<binop_allwusers<mul>, MULW>;
 
-let Predicates = [HasStdExtM, IsRV64] in {
+let Predicates = [HasStdExtM, HasDIV, IsRV64] in {
 def : PatGprGpr<riscv_divw, DIVW>;
 def : PatGprGpr<riscv_divuw, DIVUW>;
 def : PatGprGpr<riscv_remuw, REMUW>;

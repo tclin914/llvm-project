@@ -103,3 +103,49 @@ define i32 @slliw(i32 %a) {
   %ret = add i32 %shl, 1024
   ret i32 %ret
 }
+
+define i32 @srliw(i32 %a) {
+; NO-PREFER-W-INST-LABEL: srliw:
+; NO-PREFER-W-INST:       # %bb.0:
+; NO-PREFER-W-INST-NEXT:    srliw a0, a0, 1
+; NO-PREFER-W-INST-NEXT:    addiw a0, a0, 1024
+; NO-PREFER-W-INST-NEXT:    ret
+;
+; NO-STRIP-LABEL: srliw:
+; NO-STRIP:       # %bb.0:
+; NO-STRIP-NEXT:    srliw a0, a0, 1
+; NO-STRIP-NEXT:    addiw a0, a0, 1024
+; NO-STRIP-NEXT:    ret
+;
+; PREFER-W-INST-LABEL: srliw:
+; PREFER-W-INST:       # %bb.0:
+; PREFER-W-INST-NEXT:    srliw a0, a0, 1
+; PREFER-W-INST-NEXT:    addiw a0, a0, 1024
+; PREFER-W-INST-NEXT:    ret
+  %shl = lshr i32 %a, 1
+  %ret = add i32 %shl, 1024
+  ret i32 %ret
+}
+
+define i32 @sraiw(i32 %a) {
+; NO-PREFER-W-INST-LABEL: sraiw:
+; NO-PREFER-W-INST:       # %bb.0:
+; NO-PREFER-W-INST-NEXT:    sraiw a0, a0, 1
+; NO-PREFER-W-INST-NEXT:    addi a0, a0, 1024
+; NO-PREFER-W-INST-NEXT:    ret
+;
+; NO-STRIP-LABEL: sraiw:
+; NO-STRIP:       # %bb.0:
+; NO-STRIP-NEXT:    sraiw a0, a0, 1
+; NO-STRIP-NEXT:    addi a0, a0, 1024
+; NO-STRIP-NEXT:    ret
+;
+; PREFER-W-INST-LABEL: sraiw:
+; PREFER-W-INST:       # %bb.0:
+; PREFER-W-INST-NEXT:    sraiw a0, a0, 1
+; PREFER-W-INST-NEXT:    addi a0, a0, 1024
+; PREFER-W-INST-NEXT:    ret
+  %shl = ashr i32 %a, 1
+  %ret = add i32 %shl, 1024
+  ret i32 %ret
+}

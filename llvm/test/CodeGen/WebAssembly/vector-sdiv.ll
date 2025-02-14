@@ -2,17 +2,16 @@
 
 target triple = "wasm32-unknown-unknown"
 
-; This should be treated as a non-splat vector of pow2 divisor, so sdivs will be
-; transformed to shrs in DAGCombiner. There will be 4 stores and 3 shrs (For '1'
-; entry we don't need a shr).
+; Since isIntDivCheap always returns true for WebAssembly target,
+; the non-splat vector of pow2 divisor will remain as sdiv.
 
 ; CHECK-LABEL: vector_sdiv:
 ; CHECK-DAG:  i32.store
-; CHECK-DAG:  i32.shr_u
+; CHECK-DAG:  i32.div_s
 ; CHECK-DAG:  i32.store
-; CHECK-DAG:  i32.shr_u
+; CHECK-DAG:  i32.div_s
 ; CHECK-DAG:  i32.store
-; CHECK-DAG:  i32.shr_u
+; CHECK-DAG:  i32.div_s
 ; CHECK-DAG:  i32.store
 define void @vector_sdiv(ptr %x, ptr readonly %y) {
 entry:

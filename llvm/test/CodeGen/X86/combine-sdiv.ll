@@ -3115,6 +3115,17 @@ define i8 @combine_i8_sdiv_pow2(i8 %x) {
   ret i8 %1
 }
 
+define i8 @combine_i8_sdiv_pow2_minsize(i8 %x) minsize {
+; CHECK-LABEL: combine_i8_sdiv_pow2_minsize:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    movsbl %dil, %eax
+; CHECK-NEXT:    movb $16, %cl
+; CHECK-NEXT:    idivb %cl
+; CHECK-NEXT:    retq
+  %1 = sdiv i8 %x, 16
+  ret i8 %1
+}
+
 define i8 @combine_i8_sdiv_negpow2(i8 %x) {
 ; CHECK-LABEL: combine_i8_sdiv_negpow2:
 ; CHECK:       # %bb.0:

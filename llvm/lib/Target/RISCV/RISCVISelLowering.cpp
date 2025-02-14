@@ -24698,9 +24698,7 @@ SDValue RISCVTargetLowering::joinRegisterPartsIntoValue(
 bool RISCVTargetLowering::isIntDivCheap(EVT VT, AttributeList Attr) const {
   // When aggressively optimizing for code size, we prefer to use a div
   // instruction, as it is usually smaller than the alternative sequence.
-  // TODO: Add vector division?
-  bool OptSize = Attr.hasFnAttr(Attribute::MinSize);
-  return OptSize && !VT.isVector();
+  return Attr.hasFnAttr(Attribute::MinSize);
 }
 
 bool RISCVTargetLowering::preferScalarizeSplat(SDNode *N) const {

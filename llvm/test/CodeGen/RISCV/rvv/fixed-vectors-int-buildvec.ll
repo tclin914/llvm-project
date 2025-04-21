@@ -33,11 +33,14 @@ define void @buildvec_vid_undefelts_v16i8(ptr %x) {
 define void @buildvec_notquite_vid_v16i8(ptr %x) {
 ; CHECK-LABEL: buildvec_notquite_vid_v16i8:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lui a1, %hi(.LCPI2_0)
-; CHECK-NEXT:    addi a1, a1, %lo(.LCPI2_0)
+; CHECK-NEXT:    vsetivli zero, 3, e8, m1, ta, ma
+; CHECK-NEXT:    vmv.v.i v8, 2
 ; CHECK-NEXT:    vsetivli zero, 16, e8, m1, ta, ma
-; CHECK-NEXT:    vle8.v v8, (a1)
-; CHECK-NEXT:    vse8.v v8, (a0)
+; CHECK-NEXT:    vid.v v9
+; CHECK-NEXT:    vsetivli zero, 3, e8, m1, tu, ma
+; CHECK-NEXT:    vslideup.vi v9, v8, 2
+; CHECK-NEXT:    vsetivli zero, 16, e8, m1, ta, ma
+; CHECK-NEXT:    vse8.v v9, (a0)
 ; CHECK-NEXT:    ret
   store <16 x i8> <i8 0, i8 1, i8 3, i8 3, i8 4, i8 5, i8 6, i8 7, i8 8, i8 9, i8 10, i8 11, i8 12, i8 13, i8 14, i8 15>, ptr %x
   ret void
@@ -347,10 +350,14 @@ define <4 x i64> @buildvec_vid_step2_add0_v4i64() {
 define <4 x i8> @buildvec_no_vid_v4i8_0() {
 ; CHECK-LABEL: buildvec_no_vid_v4i8_0:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lui a0, 28768
-; CHECK-NEXT:    addi a0, a0, 769
-; CHECK-NEXT:    vsetivli zero, 4, e32, m1, ta, ma
-; CHECK-NEXT:    vmv.s.x v8, a0
+; CHECK-NEXT:    vsetivli zero, 4, e8, mf4, ta, ma
+; CHECK-NEXT:    vid.v v8
+; CHECK-NEXT:    vadd.vv v8, v8, v8
+; CHECK-NEXT:    vadd.vi v8, v8, 1
+; CHECK-NEXT:    vsetivli zero, 3, e8, mf4, ta, ma
+; CHECK-NEXT:    vmv.v.i v9, 2
+; CHECK-NEXT:    vsetvli zero, zero, e8, mf4, tu, ma
+; CHECK-NEXT:    vslideup.vi v8, v9, 2
 ; CHECK-NEXT:    ret
   ret <4 x i8> <i8 1, i8 3, i8 6, i8 7>
 }
@@ -358,10 +365,13 @@ define <4 x i8> @buildvec_no_vid_v4i8_0() {
 define <4 x i8> @buildvec_no_vid_v4i8_1() {
 ; CHECK-LABEL: buildvec_no_vid_v4i8_1:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lui a0, 28752
-; CHECK-NEXT:    addi a0, a0, 512
-; CHECK-NEXT:    vsetivli zero, 4, e32, m1, ta, ma
-; CHECK-NEXT:    vmv.s.x v8, a0
+; CHECK-NEXT:    vsetivli zero, 4, e8, mf4, ta, ma
+; CHECK-NEXT:    vmv.v.i v9, -1
+; CHECK-NEXT:    vid.v v8
+; CHECK-NEXT:    li a0, 3
+; CHECK-NEXT:    vmadd.vx v8, a0, v9
+; CHECK-NEXT:    vmv.v.i v9, 2
+; CHECK-NEXT:    vslideup.vi v8, v9, 3
 ; CHECK-NEXT:    ret
   ret <4 x i8> <i8 undef, i8 2, i8 5, i8 7>
 }
@@ -724,18 +734,16 @@ define void @buildvec_vid_step1o2_v4i32(ptr %z0, ptr %z1, ptr %z2, ptr %z3, ptr 
 ; CHECK-LABEL: buildvec_vid_step1o2_v4i32:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    vsetivli zero, 4, e32, m1, ta, ma
-; CHECK-NEXT:    vmv.v.i v8, 1
-; CHECK-NEXT:    vmv.s.x v9, zero
-; CHECK-NEXT:    vsetivli zero, 2, e32, m1, tu, ma
-; CHECK-NEXT:    vslideup.vi v8, v9, 1
-; CHECK-NEXT:    vsetivli zero, 4, e32, m1, ta, ma
-; CHECK-NEXT:    vid.v v9
-; CHECK-NEXT:    vsrl.vi v9, v9, 1
+; CHECK-NEXT:    vid.v v8
+; CHECK-NEXT:    vsrl.vi v9, v8, 1
 ; CHECK-NEXT:    vse32.v v9, (a0)
 ; CHECK-NEXT:    vse32.v v9, (a1)
 ; CHECK-NEXT:    vse32.v v9, (a2)
 ; CHECK-NEXT:    vse32.v v9, (a3)
 ; CHECK-NEXT:    vse32.v v9, (a4)
+; CHECK-NEXT:    vmv.v.i v9, 2
+; CHECK-NEXT:    vadd.vi v8, v8, -1
+; CHECK-NEXT:    vslideup.vi v8, v9, 3
 ; CHECK-NEXT:    vmv.v.i v9, 0
 ; CHECK-NEXT:    li a0, 1
 ; CHECK-NEXT:    vslide1down.vx v9, v9, a0
@@ -759,7 +767,12 @@ define void @buildvec_vid_step1o2_add3_v4i16(ptr %z0, ptr %z1, ptr %z2, ptr %z3,
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    vsetivli zero, 4, e16, mf2, ta, ma
 ; CHECK-NEXT:    vid.v v8
+; CHECK-NEXT:    vmv.v.i v9, 2
+; CHECK-NEXT:    vadd.vi v10, v8, 2
+; CHECK-NEXT:    vslideup.vi v10, v9, 3
 ; CHECK-NEXT:    vmv.v.i v9, 3
+; CHECK-NEXT:    li a7, 4
+; CHECK-NEXT:    vslide1down.vx v9, v9, a7
 ; CHECK-NEXT:    vsrl.vi v8, v8, 1
 ; CHECK-NEXT:    vadd.vi v8, v8, 3
 ; CHECK-NEXT:    vse16.v v8, (a0)
@@ -767,13 +780,7 @@ define void @buildvec_vid_step1o2_add3_v4i16(ptr %z0, ptr %z1, ptr %z2, ptr %z3,
 ; CHECK-NEXT:    vse16.v v8, (a2)
 ; CHECK-NEXT:    vse16.v v8, (a3)
 ; CHECK-NEXT:    vse16.v v8, (a4)
-; CHECK-NEXT:    vmv.v.i v8, 4
-; CHECK-NEXT:    li a0, 4
-; CHECK-NEXT:    vsetivli zero, 2, e16, mf2, tu, ma
-; CHECK-NEXT:    vslideup.vi v8, v9, 1
-; CHECK-NEXT:    vsetivli zero, 4, e16, mf2, ta, ma
-; CHECK-NEXT:    vslide1down.vx v9, v9, a0
-; CHECK-NEXT:    vse16.v v8, (a5)
+; CHECK-NEXT:    vse16.v v10, (a5)
 ; CHECK-NEXT:    vse16.v v9, (a6)
 ; CHECK-NEXT:    ret
   store <4 x i16> <i16 3, i16 3, i16 4, i16 4>, ptr %z0
@@ -881,9 +888,12 @@ define <8 x i16> @splat_idx_v8i16(<8 x i16> %v, i64 %idx) {
 define <4 x i8> @buildvec_not_vid_v4i8_1() {
 ; CHECK-LABEL: buildvec_not_vid_v4i8_1:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lui a0, 12320
-; CHECK-NEXT:    vsetivli zero, 4, e32, m1, ta, ma
-; CHECK-NEXT:    vmv.s.x v8, a0
+; CHECK-NEXT:    vsetivli zero, 2, e8, mf4, ta, ma
+; CHECK-NEXT:    vmv.v.i v9, 2
+; CHECK-NEXT:    vsetivli zero, 4, e8, mf4, ta, ma
+; CHECK-NEXT:    vid.v v8
+; CHECK-NEXT:    vsetivli zero, 2, e8, mf4, tu, ma
+; CHECK-NEXT:    vslideup.vi v8, v9, 1
 ; CHECK-NEXT:    ret
   ret <4 x i8> <i8 0, i8 0, i8 2, i8 3>
 }
@@ -891,10 +901,13 @@ define <4 x i8> @buildvec_not_vid_v4i8_1() {
 define <4 x i8> @buildvec_not_vid_v4i8_2() {
 ; CHECK-LABEL: buildvec_not_vid_v4i8_2:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lui a0, 16
-; CHECK-NEXT:    addi a0, a0, 771
-; CHECK-NEXT:    vsetivli zero, 4, e32, m1, ta, ma
-; CHECK-NEXT:    vmv.s.x v8, a0
+; CHECK-NEXT:    vsetivli zero, 4, e8, mf4, ta, ma
+; CHECK-NEXT:    vid.v v8
+; CHECK-NEXT:    vrsub.vi v8, v8, 3
+; CHECK-NEXT:    vsetivli zero, 2, e8, mf4, ta, ma
+; CHECK-NEXT:    vmv.v.i v9, 2
+; CHECK-NEXT:    vsetvli zero, zero, e8, mf4, tu, ma
+; CHECK-NEXT:    vslideup.vi v8, v9, 1
 ; CHECK-NEXT:    ret
   ret <4 x i8> <i8 3, i8 3, i8 1, i8 0>
 }
@@ -1007,15 +1020,18 @@ define <512 x i8> @buildvec_not_vid_v512i8_indices_overflow_2() vscale_range(16,
 ; RV64V-NEXT:    vmerge.vim v8, v8, 0, v0
 ; RV64V-NEXT:    vsetivli zero, 8, e64, m1, ta, ma
 ; RV64V-NEXT:    vmv.v.i v0, 12
-; RV64V-NEXT:    vmerge.vim v13, v12, -1, v0
-; RV64V-NEXT:    li a1, 48
-; RV64V-NEXT:    vmv.v.v v0, v13
+; RV64V-NEXT:    vmerge.vim v12, v12, -1, v0
+; RV64V-NEXT:    vid.v v13
+; RV64V-NEXT:    vmv.v.v v0, v12
 ; RV64V-NEXT:    vsetvli zero, a0, e8, m4, ta, ma
 ; RV64V-NEXT:    vmerge.vim v8, v8, 1, v0
-; RV64V-NEXT:    vmv.s.x v0, a1
 ; RV64V-NEXT:    vsetivli zero, 8, e64, m1, ta, ma
-; RV64V-NEXT:    vmerge.vim v12, v12, -1, v0
-; RV64V-NEXT:    vmv.v.v v0, v12
+; RV64V-NEXT:    vmv.v.i v12, 2
+; RV64V-NEXT:    vsrl.vi v13, v13, 2
+; RV64V-NEXT:    vrsub.vi v0, v13, 0
+; RV64V-NEXT:    vslideup.vi v0, v12, 7
+; RV64V-NEXT:    vsetivli zero, 7, e64, m1, tu, ma
+; RV64V-NEXT:    vslideup.vi v0, v12, 6
 ; RV64V-NEXT:    vsetvli zero, a0, e8, m4, ta, ma
 ; RV64V-NEXT:    vmerge.vim v8, v8, 2, v0
 ; RV64V-NEXT:    ret

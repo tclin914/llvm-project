@@ -3464,7 +3464,8 @@ static std::optional<APInt> getExactInteger(const APFloat &APF,
 // EltSizeInBits is the size of the type that the sequence will be calculated
 // in, i.e. SEW for build_vectors or XLEN for address calculations.
 static std::optional<VIDSequence> isSimpleVIDSequence(SDValue Op,
-                                                      unsigned EltSizeInBits) {
+                                                      unsigned EltSizeInBits,
+                                                      DenseMap<unsigned, APInt> &InsertVector) {
   assert(Op.getOpcode() == ISD::BUILD_VECTOR && "Unexpected BUILD_VECTOR");
   if (!cast<BuildVectorSDNode>(Op)->isConstant())
     return std::nullopt;
@@ -3496,6 +3497,10 @@ static std::optional<VIDSequence> isSimpleVIDSequence(SDValue Op,
     }
   }
 
+  auto AddInsertVector = [&](unsigned Idx, APInt Elt) {
+    InsertVector[Idx] = Elt;
+  };
+
   for (auto [Idx, Elt] : enumerate(Elts)) {
     // Assume undef elements match the sequence; we just have to be careful
     // when interpolating across them.
@@ -3526,13 +3531,19 @@ static std::optional<VIDSequence> isSimpleVIDSequence(SDValue Op,
 
       if (!SeqStepNum)
         SeqStepNum = ValDiff;
-      else if (ValDiff != SeqStepNum)
-        return std::nullopt;
+      else if (ValDiff != SeqStepNum) {
+        // return std::nullopt;
+        AddInsertVector(Idx, *Elt);
+        continue;
+      }
 
       if (!SeqStepDenom)
         SeqStepDenom = IdxDiff;
-      else if (IdxDiff != *SeqStepDenom)
-        return std::nullopt;
+      else if (IdxDiff != *SeqStepDenom) {
+        // return std::nullopt;
+        AddInsertVector(Idx, *Elt);
+        continue;
+      }
     }
 
     // Record this non-undef element for later.
@@ -3557,8 +3568,11 @@ static std::optional<VIDSequence> isSimpleVIDSequence(SDValue Op,
     APInt Addend = *Elt - ExpectedVal;
     if (!SeqAddend)
       SeqAddend = Addend;
-    else if (Addend != SeqAddend)
-      return std::nullopt;
+    else if (Addend != SeqAddend) {
+      // return std::nullopt;
+      AddInsertVector(Idx, *Elt);
+      continue;
+    }
   }
 
   assert(SeqAddend && "Must have an addend if we have a step");
@@ -3635,7 +3649,11 @@ static SDValue lowerBuildVectorViaVID(SDValue Op, SelectionDAG &DAG,
   SDLoc DL(Op);
   auto [Mask, VL] = getDefaultVLOps(VT, ContainerVT, DL, DAG, Subtarget);
 
-  if (auto SimpleVID = isSimpleVIDSequence(Op, Op.getScalarValueSizeInBits())) {
+  DenseMap<unsigned, APInt> InsertVector;
+
+  if (auto SimpleVID = isSimpleVIDSequence(Op, Op.getScalarValueSizeInBits(), InsertVector)) {
+    if (InsertVector.size() > 2)
+      return SDValue();
     int64_t StepNumerator = SimpleVID->StepNumerator;
     unsigned StepDenominator = SimpleVID->StepDenominator;
     int64_t Addend = SimpleVID->Addend;
@@ -3685,6 +3703,13 @@ static SDValue lowerBuildVectorViaVID(SDValue Op, SelectionDAG &DAG,
         SDValue SplatAddend = DAG.getSignedConstant(Addend, DL, VIDVT);
         VID = DAG.getNode(Negate ? ISD::SUB : ISD::ADD, DL, VIDVT, SplatAddend,
                           VID);
+      }
+      if (InsertVector.size() > 0) {
+        for (auto &Entry : InsertVector) {
+          VID = DAG.getNode(ISD::INSERT_VECTOR_ELT, DL, VIDVT, VID,
+                            DAG.getConstant(2, DL, Subtarget.getXLenVT()),
+                            DAG.getVectorIdxConstant(Entry.first, DL));
+        }
       }
       if (VT.isFloatingPoint()) {
         // TODO: Use vfwcvt to reduce register pressure.
@@ -19204,8 +19229,10 @@ SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
         MGN->getExtensionType() == ISD::NON_EXTLOAD && isTypeLegal(VT)) {
       // The sequence will be XLenVT, not the type of Index. Tell
       // isSimpleVIDSequence this so we avoid overflow.
+
+      DenseMap<unsigned, APInt> InsertVector;
       if (std::optional<VIDSequence> SimpleVID =
-              isSimpleVIDSequence(Index, Subtarget.getXLen());
+              isSimpleVIDSequence(Index, Subtarget.getXLen(), InsertVector);
           SimpleVID && SimpleVID->StepDenominator == 1) {
         const int64_t StepNumerator = SimpleVID->StepNumerator;
         const int64_t Addend = SimpleVID->Addend;

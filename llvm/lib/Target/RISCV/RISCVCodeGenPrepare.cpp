@@ -57,6 +57,7 @@ public:
 
   bool visitInstruction(Instruction &I) { return false; }
   bool visitAnd(BinaryOperator &BO);
+  bool visitStore(StoreInst &I);
   bool visitIntrinsicInst(IntrinsicInst &I);
   bool expandVPStrideLoad(IntrinsicInst &I);
   bool widenVPMerge(IntrinsicInst &I);
@@ -101,6 +102,28 @@ bool RISCVCodeGenPrepare::visitAnd(BinaryOperator &BO) {
   // Sign extend the constant and replace the And operand.
   C = SignExtend64<32>(C);
   BO.setOperand(1, ConstantInt::get(RHS->getType(), C));
+
+  return true;
+}
+
+bool RISCVCodeGenPrepare::visitStore(StoreInst &I) {
+  if (ST->is64Bit())
+    return false;
+
+  if (!ST->hasVInstructionsI64())
+    return false;
+
+  if (!I.getValueOperand()->getType()->isIntegerTy(64))
+    return false;
+
+  Type *Ty = VectorType::get(IntegerType::getInt64Ty(I.getContext()), 1, false);
+
+  IRBuilder<> Builder(&I);
+  Value *Cast = Builder.CreateBitCast(I.getValueOperand(), Ty);
+  Value *Store = Builder.CreateStore(Cast, I.getPointerOperand(), I.isVolatile());
+
+  I.replaceAllUsesWith(Store);
+  I.eraseFromParent();
 
   return true;
 }

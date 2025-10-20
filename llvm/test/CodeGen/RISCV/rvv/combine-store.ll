@@ -210,10 +210,11 @@ define void @combine_zero_stores_2xi32_unaligned(ptr %p) {
 define void @combine_zero_stores_2xi64(ptr %p) {
 ; RV32-LABEL: combine_zero_stores_2xi64:
 ; RV32:       # %bb.0:
-; RV32-NEXT:    sw zero, 0(a0)
-; RV32-NEXT:    sw zero, 4(a0)
-; RV32-NEXT:    sw zero, 8(a0)
-; RV32-NEXT:    sw zero, 12(a0)
+; RV32-NEXT:    vsetivli zero, 1, e64, m1, ta, ma
+; RV32-NEXT:    vmv.s.x v8, zero
+; RV32-NEXT:    vse64.v v8, (a0)
+; RV32-NEXT:    addi a0, a0, 8
+; RV32-NEXT:    vse64.v v8, (a0)
 ; RV32-NEXT:    ret
 ;
 ; RV64-LABEL: combine_zero_stores_2xi64:
@@ -299,11 +300,11 @@ define void @combine_allones_stores_2xi32_unaligned(ptr %p) {
 define void @combine_allones_stores_2xi64(ptr %p) {
 ; RV32-LABEL: combine_allones_stores_2xi64:
 ; RV32:       # %bb.0:
-; RV32-NEXT:    li a1, -1
-; RV32-NEXT:    sw a1, 0(a0)
-; RV32-NEXT:    sw a1, 4(a0)
-; RV32-NEXT:    sw a1, 8(a0)
-; RV32-NEXT:    sw a1, 12(a0)
+; RV32-NEXT:    vsetivli zero, 1, e64, m1, ta, ma
+; RV32-NEXT:    vmv.v.i v8, -1
+; RV32-NEXT:    vse64.v v8, (a0)
+; RV32-NEXT:    addi a0, a0, 8
+; RV32-NEXT:    vse64.v v8, (a0)
 ; RV32-NEXT:    ret
 ;
 ; RV64-LABEL: combine_allones_stores_2xi64:

@@ -86,6 +86,22 @@ define <4 x i32> @pr159152(<4 x i8> %x) {
 ; NO_FOLDING-NEXT:    vwaddu.vx v8, v9, a0
 ; NO_FOLDING-NEXT:    ret
 ;
+; NO_FOLDING1-LABEL: pr159152:
+; NO_FOLDING1:       # %bb.0:
+; NO_FOLDING1-NEXT:    vsetivli zero, 4, e16, mf2, ta, ma
+; NO_FOLDING1-NEXT:    vsext.vf2 v9, v8
+; NO_FOLDING1-NEXT:    li a0, 9
+; NO_FOLDING1-NEXT:    vwaddu.vx v8, v9, a0
+; NO_FOLDING1-NEXT:    ret
+;
+; NO_FOLDING2-LABEL: pr159152:
+; NO_FOLDING2:       # %bb.0:
+; NO_FOLDING2-NEXT:    vsetivli zero, 4, e16, mf2, ta, ma
+; NO_FOLDING2-NEXT:    vsext.vf2 v9, v8
+; NO_FOLDING2-NEXT:    li a0, 9
+; NO_FOLDING2-NEXT:    vwaddu.vx v8, v9, a0
+; NO_FOLDING2-NEXT:    ret
+;
 ; FOLDING-LABEL: pr159152:
 ; FOLDING:       # %bb.0:
 ; FOLDING-NEXT:    vsetivli zero, 4, e16, mf2, ta, ma

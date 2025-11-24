@@ -626,8 +626,8 @@ public:
     return false;
   }
 
-  bool hasEquallyZeroAVL(const VSETVLIInfo &Other,
-                         const LiveIntervals *LIS) const {
+  bool hasEquallyNonZeroAVL(const VSETVLIInfo &Other,
+                            const LiveIntervals *LIS) const {
     if (hasSameAVL(Other))
       return true;
     return (hasNonZeroAVL(LIS) && Other.hasNonZeroAVL(LIS));
@@ -758,10 +758,15 @@ public:
     if (Used.VLAny && !(hasSameAVL(Require) && hasSameVLMAX(Require)))
       return false;
 
-    if (Used.VLZeroness && !hasEquallyZeroAVL(Require, LIS))
+    if (Used.VLZeroness && !hasEquallyNonZeroAVL(Require, LIS))
       return false;
 
-    return hasCompatibleVTYPE(Used, Require);
+    DemandedFields Tmp = Used;
+    if (Used.VLAny && hasSameAVL(Require) && getTailAgnostic())
+      Tmp.TailPolicy = false;
+
+    return hasCompatibleVTYPE(Tmp, Require);
+    // return hasCompatibleVTYPE(Used, Require);
   }
 
   bool operator==(const VSETVLIInfo &Other) const {
@@ -1333,9 +1338,9 @@ void RISCVInsertVSETVLI::transferBefore(VSETVLIInfo &Info,
   // variant, so we avoid the transform to prevent extending live range of an
   // avl register operand.
   // TODO: We can probably relax this for immediates.
-  bool EquallyZero = IncomingInfo.hasEquallyZeroAVL(PrevInfo, LIS) &&
+  bool EquallyNonZero = IncomingInfo.hasEquallyNonZeroAVL(PrevInfo, LIS) &&
                      IncomingInfo.hasSameVLMAX(PrevInfo);
-  if (Demanded.VLAny || (Demanded.VLZeroness && !EquallyZero))
+  if (Demanded.VLAny || (Demanded.VLZeroness && !EquallyNonZero))
     Info.setAVL(IncomingInfo);
 
   Info.setVTYPE(
@@ -1533,6 +1538,8 @@ void RISCVInsertVSETVLI::emitVSETVLIs(MachineBasicBlock &MBB) {
       PrefixTransparent = false;
     }
 
+    DemandedFields Demanded = getDemanded(MI, ST);
+
     if (EnsureWholeVectorRegisterMoveValidVTYPE &&
         isVectorCopy(ST->getRegisterInfo(), MI)) {
       if (!PrevInfo.isCompatible(DemandedFields::all(), CurInfo, LIS)) {
@@ -1545,7 +1552,8 @@ void RISCVInsertVSETVLI::emitVSETVLIs(MachineBasicBlock &MBB) {
 
     uint64_t TSFlags = MI.getDesc().TSFlags;
     if (RISCVII::hasSEWOp(TSFlags)) {
-      if (!PrevInfo.isCompatible(DemandedFields::all(), CurInfo, LIS)) {
+      // if (!PrevInfo.isCompatible(DemandedFields::all(), CurInfo, LIS)) {
+      if (!PrevInfo.isCompatible(Demanded, CurInfo, LIS)) {
         // If this is the first implicit state change, and the state change
         // requested can be proven to produce the same register contents, we
         // can skip emitting the actual state change and continue as if we
@@ -1740,8 +1748,8 @@ bool RISCVInsertVSETVLI::canMutatePriorConfig(
     if (Used.VLZeroness) {
       if (RISCVInstrInfo::isVLPreservingConfig(PrevMI))
         return false;
-      if (!getInfoForVSETVLI(PrevMI).hasEquallyZeroAVL(getInfoForVSETVLI(MI),
-                                                       LIS))
+      if (!getInfoForVSETVLI(PrevMI).hasEquallyNonZeroAVL(getInfoForVSETVLI(MI),
+                                                          LIS))
         return false;
     }
 

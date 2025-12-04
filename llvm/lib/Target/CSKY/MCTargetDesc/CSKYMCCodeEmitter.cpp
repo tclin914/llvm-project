@@ -87,10 +87,6 @@ public:
     return 0;
   }
 
-  unsigned getRegSeqImmOpValue(const MCInst &MI, unsigned Idx,
-                               SmallVectorImpl<MCFixup> &Fixups,
-                               const MCSubtargetInfo &STI) const;
-
   unsigned getRegisterSeqOpValue(const MCInst &MI, unsigned Op,
                                  SmallVectorImpl<MCFixup> &Fixups,
                                  const MCSubtargetInfo &STI) const;
@@ -426,22 +422,6 @@ CSKYMCCodeEmitter::getMachineOpValue(const MCInst &MI, const MCOperand &MO,
 
   llvm_unreachable("Unhandled expression!");
   return 0;
-}
-
-unsigned
-CSKYMCCodeEmitter::getRegSeqImmOpValue(const MCInst &MI, unsigned Idx,
-                                       SmallVectorImpl<MCFixup> &Fixups,
-                                       const MCSubtargetInfo &STI) const {
-  assert(MI.getOperand(Idx).isReg() && "Unexpected MO type.");
-  assert(MI.getOperand(Idx + 1).isImm() && "Unexpected MO type.");
-
-  unsigned Ry = MI.getOperand(Idx).getReg();
-  unsigned Rz = MI.getOperand(Idx + 1).getImm();
-
-  unsigned Imm = Ctx.getRegisterInfo()->getEncodingValue(Rz) -
-                 Ctx.getRegisterInfo()->getEncodingValue(Ry);
-
-  return ((Ctx.getRegisterInfo()->getEncodingValue(Ry) << 5) | Imm);
 }
 
 unsigned

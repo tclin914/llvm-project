@@ -2423,10 +2423,11 @@ bool RISCVTargetLowering::isLegalAddImmediate(int64_t Imm) const {
 // On RV32, 64-bit integers are split into their high and low parts and held
 // in two different registers, so the trunc is free since the low register can
 // just be used.
-// FIXME: Should we consider i64->i32 free on RV64 to match the EVT version of
-// isTruncateFree?
+// On RV64, we have good selection of W instructions that make promoting
+// operations back to i64 free in many cases, so i64->i32 truncation is also
+// free. This matches the EVT version of isTruncateFree.
 bool RISCVTargetLowering::isTruncateFree(Type *SrcTy, Type *DstTy) const {
-  if (Subtarget.is64Bit() || !SrcTy->isIntegerTy() || !DstTy->isIntegerTy())
+  if (!SrcTy->isIntegerTy() || !DstTy->isIntegerTy())
     return false;
   unsigned SrcBits = SrcTy->getPrimitiveSizeInBits();
   unsigned DestBits = DstTy->getPrimitiveSizeInBits();

@@ -354,9 +354,8 @@ bool RISCVPreAllocZilsdOpt::rescheduleOps(
     MachineBasicBlock::iterator InsertPos = TargetInstr->getIterator();
     ++InsertPos;
 
-    // If we need to move an instruction, do it now
-    if (MoveInstr != TargetInstr)
-      MBB->splice(InsertPos, MBB, MoveInstr->getIterator());
+    // Move the instruction to be adjacent to its pair.
+    MBB->splice(InsertPos, MBB, MoveInstr->getIterator());
 
     // Create the paired instruction
     MachineInstrBuilder MIB;

@@ -481,6 +481,7 @@ public:
 
   bool isLSRCostLess(const TargetTransformInfo::LSRCost &C1,
                      const TargetTransformInfo::LSRCost &C2) const override;
+  bool shouldDropLSRSolutionIfLessProfitable() const override { return true; }
 
   bool shouldConsiderAddressTypePromotion(
       const Instruction &I,

@@ -528,6 +528,7 @@ define void @test_masked_store_intervening(<8 x i32> %x, ptr %ptr, <8 x i1> %mas
 ; RISCV-NEXT:    vs2r.v v8, (a1) # vscale x 16-byte Folded Spill
 ; RISCV-NEXT:    vmv.v.i v8, 0
 ; RISCV-NEXT:    vse32.v v8, (a0)
+; RISCV-NEXT:    vmv.v.i v8, 0
 ; RISCV-NEXT:    call use_vec
 ; RISCV-NEXT:    csrr a0, vlenb
 ; RISCV-NEXT:    slli a0, a0, 2

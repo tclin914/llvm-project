@@ -1303,64 +1303,30 @@ define <64 x i32> @vdota4su_vv_partial_v64i32_v256i8(<256 x i8> %a, <256 x i8> %
 ; DOT-NEXT:    addi sp, sp, -16
 ; DOT-NEXT:    .cfi_def_cfa_offset 16
 ; DOT-NEXT:    csrr a1, vlenb
-; DOT-NEXT:    slli a1, a1, 5
-; DOT-NEXT:    sub sp, sp, a1
-; DOT-NEXT:    .cfi_escape 0x0f, 0x0d, 0x72, 0x00, 0x11, 0x10, 0x22, 0x11, 0x20, 0x92, 0xa2, 0x38, 0x00, 0x1e, 0x22 # sp + 16 + 32 * vlenb
-; DOT-NEXT:    csrr a1, vlenb
 ; DOT-NEXT:    slli a1, a1, 3
-; DOT-NEXT:    mv a2, a1
-; DOT-NEXT:    slli a1, a1, 1
-; DOT-NEXT:    add a1, a1, a2
-; DOT-NEXT:    add a1, sp, a1
-; DOT-NEXT:    addi a1, a1, 16
+; DOT-NEXT:    sub sp, sp, a1
+; DOT-NEXT:    .cfi_escape 0x0f, 0x0d, 0x72, 0x00, 0x11, 0x10, 0x22, 0x11, 0x08, 0x92, 0xa2, 0x38, 0x00, 0x1e, 0x22 # sp + 16 + 8 * vlenb
+; DOT-NEXT:    addi a1, sp, 16
 ; DOT-NEXT:    vs8r.v v16, (a1) # vscale x 64-byte Folded Spill
-; DOT-NEXT:    csrr a1, vlenb
-; DOT-NEXT:    slli a1, a1, 4
-; DOT-NEXT:    add a1, sp, a1
-; DOT-NEXT:    addi a1, a1, 16
-; DOT-NEXT:    vs8r.v v8, (a1) # vscale x 64-byte Folded Spill
+; DOT-NEXT:    vsetivli zero, 1, e8, m1, ta, ma
+; DOT-NEXT:    vmv8r.v v16, v8
 ; DOT-NEXT:    addi a1, a0, 128
 ; DOT-NEXT:    li a2, 128
 ; DOT-NEXT:    vsetvli zero, a2, e8, m8, ta, ma
-; DOT-NEXT:    vle8.v v8, (a0)
-; DOT-NEXT:    csrr a0, vlenb
-; DOT-NEXT:    slli a0, a0, 3
-; DOT-NEXT:    add a0, sp, a0
-; DOT-NEXT:    addi a0, a0, 16
-; DOT-NEXT:    vs8r.v v8, (a0) # vscale x 64-byte Folded Spill
+; DOT-NEXT:    vle8.v v0, (a0)
 ; DOT-NEXT:    li a0, 32
 ; DOT-NEXT:    vle8.v v8, (a1)
-; DOT-NEXT:    addi a1, sp, 16
-; DOT-NEXT:    vs8r.v v8, (a1) # vscale x 64-byte Folded Spill
 ; DOT-NEXT:    vsetvli zero, a0, e32, m8, ta, ma
 ; DOT-NEXT:    vmv.v.i v24, 0
+; DOT-NEXT:    vdota4su.vv v24, v16, v0
 ; DOT-NEXT:    vmv.v.i v0, 0
-; DOT-NEXT:    csrr a0, vlenb
-; DOT-NEXT:    slli a0, a0, 4
-; DOT-NEXT:    add a0, sp, a0
-; DOT-NEXT:    addi a0, a0, 16
-; DOT-NEXT:    vl8r.v v16, (a0) # vscale x 64-byte Folded Reload
-; DOT-NEXT:    csrr a0, vlenb
-; DOT-NEXT:    slli a0, a0, 3
-; DOT-NEXT:    add a0, sp, a0
-; DOT-NEXT:    addi a0, a0, 16
-; DOT-NEXT:    vl8r.v v8, (a0) # vscale x 64-byte Folded Reload
-; DOT-NEXT:    vdota4su.vv v0, v16, v8
-; DOT-NEXT:    csrr a0, vlenb
-; DOT-NEXT:    slli a0, a0, 3
-; DOT-NEXT:    mv a1, a0
-; DOT-NEXT:    slli a0, a0, 1
-; DOT-NEXT:    add a0, a0, a1
-; DOT-NEXT:    add a0, sp, a0
-; DOT-NEXT:    addi a0, a0, 16
-; DOT-NEXT:    vl8r.v v16, (a0) # vscale x 64-byte Folded Reload
 ; DOT-NEXT:    addi a0, sp, 16
-; DOT-NEXT:    vl8r.v v8, (a0) # vscale x 64-byte Folded Reload
-; DOT-NEXT:    vdota4su.vv v24, v16, v8
-; DOT-NEXT:    vmv.v.v v8, v0
-; DOT-NEXT:    vmv.v.v v16, v24
+; DOT-NEXT:    vl8r.v v16, (a0) # vscale x 64-byte Folded Reload
+; DOT-NEXT:    vdota4su.vv v0, v16, v8
+; DOT-NEXT:    vmv.v.v v8, v24
+; DOT-NEXT:    vmv.v.v v16, v0
 ; DOT-NEXT:    csrr a0, vlenb
-; DOT-NEXT:    slli a0, a0, 5
+; DOT-NEXT:    slli a0, a0, 3
 ; DOT-NEXT:    add sp, sp, a0
 ; DOT-NEXT:    .cfi_def_cfa sp, 16
 ; DOT-NEXT:    addi sp, sp, 16

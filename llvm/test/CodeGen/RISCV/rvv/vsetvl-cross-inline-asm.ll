@@ -11,10 +11,10 @@ define void @foo(<vscale x 8 x half> %0) {
 ; CHECK-NEXT:    vmv.v.i v11, 0
 ; CHECK-NEXT:    vsetvli zero, a0, e8, m1, ta, ma
 ; CHECK-NEXT:    #APP
-; CHECK-NEXT:    vfmadd.vv v11, v10, v10
+; CHECK-NEXT:    vfmadd.vv v10, v10, v10
 ; CHECK-NEXT:    #NO_APP
 ; CHECK-NEXT:    #APP
-; CHECK-NEXT:    vfmadd.vv v11, v10, v10
+; CHECK-NEXT:    vfmadd.vv v10, v11, v11
 ; CHECK-NEXT:    #NO_APP
 ; CHECK-NEXT:    vsetvli zero, a0, e16, m2, ta, ma
 ; CHECK-NEXT:    vse16.v v8, (zero)

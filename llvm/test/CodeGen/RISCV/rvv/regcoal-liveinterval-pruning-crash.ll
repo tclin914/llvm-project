@@ -4,19 +4,21 @@
 define i32 @pr134424(i64 %input_value, i32 %base_value, i1 %cond_flag1, i1 %cond_flag2, i1 %cond_flag3) {
 ; CHECK-LABEL: pr134424:
 ; CHECK:       # %bb.0: # %for.body.us.preheader.i
-; CHECK-NEXT:    andi a3, a3, 1
 ; CHECK-NEXT:    andi a5, a2, 1
 ; CHECK-NEXT:    vsetivli zero, 4, e64, m2, ta, ma
 ; CHECK-NEXT:    vmv.v.x v8, a0
+; CHECK-NEXT:    vmv.v.x v10, a0
 ; CHECK-NEXT:    vsetvli zero, zero, e64, m2, tu, ma
-; CHECK-NEXT:    vmv.s.x v8, zero
-; CHECK-NEXT:    vsetivli zero, 1, e8, mf8, ta, ma
-; CHECK-NEXT:    vmv.v.i v0, 14
+; CHECK-NEXT:    vmv.s.x v10, zero
+; CHECK-NEXT:    andi a3, a3, 1
+; CHECK-NEXT:    vmv1r.v v8, v10
 ; CHECK-NEXT:    mv a2, a1
 ; CHECK-NEXT:    bnez a5, .LBB0_2
 ; CHECK-NEXT:  # %bb.1: # %for.body.us.preheader.i
 ; CHECK-NEXT:    li a2, 1
 ; CHECK-NEXT:  .LBB0_2: # %for.body.us.preheader.i
+; CHECK-NEXT:    vsetivli zero, 1, e8, mf8, ta, ma
+; CHECK-NEXT:    vmv.v.i v0, 14
 ; CHECK-NEXT:    vsetivli zero, 4, e64, m2, ta, ma
 ; CHECK-NEXT:    vmerge.vxm v8, v8, a0, v0
 ; CHECK-NEXT:    andi a4, a4, 1

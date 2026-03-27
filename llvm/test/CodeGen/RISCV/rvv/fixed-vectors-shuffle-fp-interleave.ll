@@ -53,11 +53,11 @@ define <4 x double> @interleave_v2f64(<2 x double> %x, <2 x double> %y) {
 ; V512:       # %bb.0:
 ; V512-NEXT:    vsetivli zero, 4, e64, m1, ta, ma
 ; V512-NEXT:    vslideup.vi v10, v9, 1
-; V512-NEXT:    vmv1r.v v11, v8
 ; V512-NEXT:    vslideup.vi v10, v9, 2
+; V512-NEXT:    vmv1r.v v9, v8
+; V512-NEXT:    vslideup.vi v9, v8, 1
 ; V512-NEXT:    vmv.v.i v0, 10
-; V512-NEXT:    vslideup.vi v11, v8, 1
-; V512-NEXT:    vmerge.vvm v8, v11, v10, v0
+; V512-NEXT:    vmerge.vvm v8, v9, v10, v0
 ; V512-NEXT:    ret
   %a = shufflevector <2 x double> %x, <2 x double> %y, <4 x i32> <i32 0, i32 2, i32 1, i32 3>
   ret <4 x double> %a

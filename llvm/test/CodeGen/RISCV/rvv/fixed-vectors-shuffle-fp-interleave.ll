@@ -235,34 +235,35 @@ define <64 x float> @interleave_v32f32(<32 x float> %x, <32 x float> %y) {
 ; V128-NEXT:    addi sp, sp, -16
 ; V128-NEXT:    .cfi_def_cfa_offset 16
 ; V128-NEXT:    csrr a0, vlenb
-; V128-NEXT:    slli a0, a0, 3
 ; V128-NEXT:    sub sp, sp, a0
-; V128-NEXT:    .cfi_escape 0x0f, 0x0d, 0x72, 0x00, 0x11, 0x10, 0x22, 0x11, 0x08, 0x92, 0xa2, 0x38, 0x00, 0x1e, 0x22 # sp + 16 + 8 * vlenb
-; V128-NEXT:    addi a0, sp, 16
-; V128-NEXT:    vs8r.v v8, (a0) # vscale x 64-byte Folded Spill
-; V128-NEXT:    vsetivli zero, 16, e32, m8, ta, ma
-; V128-NEXT:    vslidedown.vi v24, v16, 16
-; V128-NEXT:    li a0, 32
-; V128-NEXT:    lui a1, 699051
-; V128-NEXT:    vslidedown.vi v0, v8, 16
-; V128-NEXT:    vsetivli zero, 16, e64, m8, ta, ma
-; V128-NEXT:    vzext.vf2 v8, v24
-; V128-NEXT:    addi a1, a1, -1366
-; V128-NEXT:    vzext.vf2 v24, v0
-; V128-NEXT:    vmv.s.x v0, a1
-; V128-NEXT:    vsll.vx v8, v8, a0
-; V128-NEXT:    vsetvli zero, a0, e32, m8, ta, ma
-; V128-NEXT:    vmerge.vvm v24, v24, v8, v0
-; V128-NEXT:    addi a0, sp, 16
-; V128-NEXT:    vl8r.v v8, (a0) # vscale x 64-byte Folded Reload
+; V128-NEXT:    .cfi_escape 0x0f, 0x0d, 0x72, 0x00, 0x11, 0x10, 0x22, 0x11, 0x01, 0x92, 0xa2, 0x38, 0x00, 0x1e, 0x22 # sp + 16 + 1 * vlenb
 ; V128-NEXT:    vsetivli zero, 16, e32, m4, ta, ma
-; V128-NEXT:    vwaddu.vv v0, v8, v16
+; V128-NEXT:    vmv.v.v v24, v16
 ; V128-NEXT:    li a0, -1
-; V128-NEXT:    vwmaccu.vx v0, a0, v16
-; V128-NEXT:    vmv8r.v v8, v0
-; V128-NEXT:    vmv8r.v v16, v24
+; V128-NEXT:    vsetivli zero, 16, e32, m8, ta, ma
+; V128-NEXT:    vslidedown.vi v0, v16, 16
+; V128-NEXT:    li a1, 32
+; V128-NEXT:    vmv4r.v v16, v24
+; V128-NEXT:    vsetivli zero, 16, e32, m4, ta, ma
+; V128-NEXT:    vwaddu.vv v24, v8, v16
+; V128-NEXT:    vwmaccu.vx v24, a0, v16
+; V128-NEXT:    lui a0, 699051
+; V128-NEXT:    vsetivli zero, 16, e32, m8, ta, ma
+; V128-NEXT:    vslidedown.vi v8, v8, 16
+; V128-NEXT:    vmv4r.v v16, v0
+; V128-NEXT:    vsetivli zero, 16, e64, m8, ta, ma
+; V128-NEXT:    vzext.vf2 v0, v16
+; V128-NEXT:    addi a0, a0, -1366
+; V128-NEXT:    vzext.vf2 v16, v8
+; V128-NEXT:    vmv.s.x v8, a0
+; V128-NEXT:    addi a0, sp, 16
+; V128-NEXT:    vs1r.v v8, (a0) # vscale x 8-byte Folded Spill
+; V128-NEXT:    vsll.vx v8, v0, a1
+; V128-NEXT:    vl1r.v v0, (a0) # vscale x 8-byte Folded Reload
+; V128-NEXT:    vsetvli zero, a1, e32, m8, ta, ma
+; V128-NEXT:    vmerge.vvm v16, v16, v8, v0
+; V128-NEXT:    vmv8r.v v8, v24
 ; V128-NEXT:    csrr a0, vlenb
-; V128-NEXT:    slli a0, a0, 3
 ; V128-NEXT:    add sp, sp, a0
 ; V128-NEXT:    .cfi_def_cfa sp, 16
 ; V128-NEXT:    addi sp, sp, 16
@@ -287,8 +288,9 @@ define <4 x half> @unary_interleave_v4f16(<4 x half> %x) {
 ; V128-LABEL: unary_interleave_v4f16:
 ; V128:       # %bb.0:
 ; V128-NEXT:    vsetivli zero, 2, e16, mf2, ta, ma
-; V128-NEXT:    vslidedown.vi v10, v8, 2
+; V128-NEXT:    vslidedown.vi v9, v8, 2
 ; V128-NEXT:    vsetivli zero, 2, e16, mf4, ta, ma
+; V128-NEXT:    vmv.v.v v10, v9
 ; V128-NEXT:    vwaddu.vv v9, v8, v10
 ; V128-NEXT:    li a0, -1
 ; V128-NEXT:    vwmaccu.vx v9, a0, v10
@@ -298,7 +300,8 @@ define <4 x half> @unary_interleave_v4f16(<4 x half> %x) {
 ; V512-LABEL: unary_interleave_v4f16:
 ; V512:       # %bb.0:
 ; V512-NEXT:    vsetivli zero, 2, e16, mf4, ta, ma
-; V512-NEXT:    vslidedown.vi v10, v8, 2
+; V512-NEXT:    vslidedown.vi v9, v8, 2
+; V512-NEXT:    vmv.v.v v10, v9
 ; V512-NEXT:    vwaddu.vv v9, v8, v10
 ; V512-NEXT:    li a0, -1
 ; V512-NEXT:    vwmaccu.vx v9, a0, v10
@@ -312,8 +315,9 @@ define <4 x float> @unary_interleave_v4f32(<4 x float> %x) {
 ; V128-LABEL: unary_interleave_v4f32:
 ; V128:       # %bb.0:
 ; V128-NEXT:    vsetivli zero, 2, e32, m1, ta, ma
-; V128-NEXT:    vslidedown.vi v10, v8, 2
+; V128-NEXT:    vslidedown.vi v9, v8, 2
 ; V128-NEXT:    vsetivli zero, 2, e32, mf2, ta, ma
+; V128-NEXT:    vmv.v.v v10, v9
 ; V128-NEXT:    vwaddu.vv v9, v8, v10
 ; V128-NEXT:    li a0, -1
 ; V128-NEXT:    vwmaccu.vx v9, a0, v10
@@ -323,7 +327,8 @@ define <4 x float> @unary_interleave_v4f32(<4 x float> %x) {
 ; V512-LABEL: unary_interleave_v4f32:
 ; V512:       # %bb.0:
 ; V512-NEXT:    vsetivli zero, 2, e32, mf2, ta, ma
-; V512-NEXT:    vslidedown.vi v10, v8, 2
+; V512-NEXT:    vslidedown.vi v9, v8, 2
+; V512-NEXT:    vmv.v.v v10, v9
 ; V512-NEXT:    vwaddu.vv v9, v8, v10
 ; V512-NEXT:    li a0, -1
 ; V512-NEXT:    vwmaccu.vx v9, a0, v10
@@ -379,8 +384,9 @@ define <8 x half> @unary_interleave_v8f16(<8 x half> %x) {
 ; V128-LABEL: unary_interleave_v8f16:
 ; V128:       # %bb.0:
 ; V128-NEXT:    vsetivli zero, 4, e16, m1, ta, ma
-; V128-NEXT:    vslidedown.vi v10, v8, 4
+; V128-NEXT:    vslidedown.vi v9, v8, 4
 ; V128-NEXT:    vsetivli zero, 4, e16, mf2, ta, ma
+; V128-NEXT:    vmv.v.v v10, v9
 ; V128-NEXT:    vwaddu.vv v9, v8, v10
 ; V128-NEXT:    li a0, -1
 ; V128-NEXT:    vwmaccu.vx v9, a0, v10
@@ -390,7 +396,8 @@ define <8 x half> @unary_interleave_v8f16(<8 x half> %x) {
 ; V512-LABEL: unary_interleave_v8f16:
 ; V512:       # %bb.0:
 ; V512-NEXT:    vsetivli zero, 4, e16, mf4, ta, ma
-; V512-NEXT:    vslidedown.vi v10, v8, 4
+; V512-NEXT:    vslidedown.vi v9, v8, 4
+; V512-NEXT:    vmv.v.v v10, v9
 ; V512-NEXT:    vwaddu.vv v9, v8, v10
 ; V512-NEXT:    li a0, -1
 ; V512-NEXT:    vwmaccu.vx v9, a0, v10
@@ -403,23 +410,24 @@ define <8 x half> @unary_interleave_v8f16(<8 x half> %x) {
 define <8 x float> @unary_interleave_v8f32(<8 x float> %x) {
 ; V128-LABEL: unary_interleave_v8f32:
 ; V128:       # %bb.0:
-; V128-NEXT:    vsetivli zero, 4, e32, m2, ta, ma
-; V128-NEXT:    vslidedown.vi v12, v8, 4
 ; V128-NEXT:    vsetivli zero, 4, e32, m1, ta, ma
-; V128-NEXT:    vwaddu.vv v10, v12, v8
+; V128-NEXT:    vmv.v.v v12, v8
+; V128-NEXT:    vsetivli zero, 4, e32, m2, ta, ma
+; V128-NEXT:    vslidedown.vi v10, v8, 4
+; V128-NEXT:    vsetivli zero, 4, e32, m1, ta, ma
+; V128-NEXT:    vwaddu.vv v8, v10, v12
 ; V128-NEXT:    li a0, -1
-; V128-NEXT:    vwmaccu.vx v10, a0, v8
-; V128-NEXT:    vmv2r.v v8, v10
+; V128-NEXT:    vwmaccu.vx v8, a0, v12
 ; V128-NEXT:    ret
 ;
 ; V512-LABEL: unary_interleave_v8f32:
 ; V512:       # %bb.0:
 ; V512-NEXT:    vsetivli zero, 4, e32, mf2, ta, ma
+; V512-NEXT:    vmv.v.v v9, v8
 ; V512-NEXT:    vslidedown.vi v10, v8, 4
-; V512-NEXT:    vwaddu.vv v9, v10, v8
+; V512-NEXT:    vwaddu.vv v8, v10, v9
 ; V512-NEXT:    li a0, -1
-; V512-NEXT:    vwmaccu.vx v9, a0, v8
-; V512-NEXT:    vmv1r.v v8, v9
+; V512-NEXT:    vwmaccu.vx v8, a0, v9
 ; V512-NEXT:    ret
   %a = shufflevector <8 x float> %x, <8 x float> poison, <8 x i32> <i32 4, i32 0, i32 poison, i32 1, i32 6, i32 poison, i32 7, i32 3>
   ret <8 x float> %a

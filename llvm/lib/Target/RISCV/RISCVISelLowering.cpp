@@ -5749,8 +5749,9 @@ static SDValue getWideningInterleave(SDValue EvenV, SDValue OddV,
     Interleaved = DAG.getNode(RISCVISD::VWADDU_W_VL, DL, WideContainerVT,
                               Interleaved, EvenV, Passthru, Mask, VL);
   } else {
-    // FIXME: We should freeze the odd vector here. We already handled the case
-    // of provably undef/poison above.
+    // Freeze the odd vector to avoid poison being used in multiple arithmetic
+    // operations which could produce different results.
+    OddV = DAG.getFreeze(OddV);
 
     // Widen EvenV and OddV with 0s and add one copy of OddV to EvenV with
     // vwaddu.vv

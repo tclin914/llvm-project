@@ -3784,6 +3784,7 @@ define <16 x float> @deinterleave_interleave2(<16 x float> %arg) {
 ; V-NEXT:    vsetivli zero, 8, e32, m2, ta, ma
 ; V-NEXT:    vnsrl.wi v12, v8, 0
 ; V-NEXT:    vnsrl.wx v14, v8, a0
+; V-NEXT:    vmv.v.v v14, v14
 ; V-NEXT:    vwaddu.vv v8, v12, v14
 ; V-NEXT:    li a0, -1
 ; V-NEXT:    vwmaccu.vx v8, a0, v14

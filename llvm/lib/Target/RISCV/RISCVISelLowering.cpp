@@ -12387,6 +12387,14 @@ SDValue RISCVTargetLowering::lowerINSERT_SUBVECTOR(SDValue Op,
   if (OrigIdx == 0 && Vec.isUndef())
     return Op;
 
+  // freeze(undef) is equivalent to undef for the purpose of choosing a
+  // simpler insert_subvector lowering: the upper lanes are still
+  // unobserved arbitrary bits. Re-issue the insert with a plain undef
+  // passthru so the early-out above can take it.
+  if (Vec.getOpcode() == ISD::FREEZE && Vec.getOperand(0).isUndef())
+    return DAG.getNode(ISD::INSERT_SUBVECTOR, DL, Op.getValueType(),
+                       DAG.getUNDEF(VecVT), SubVec, Op.getOperand(2));
+
   // We don't have the ability to slide mask vectors up indexed by their i1
   // elements; the smallest we can do is i8. Often we are able to bitcast to
   // equivalent i8 vectors. Note that when inserting a fixed-length vector

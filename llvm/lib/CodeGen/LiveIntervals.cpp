@@ -552,12 +552,16 @@ bool LiveIntervals::computeDeadValues(LiveInterval &LI,
     assert(I != LI.end() && "Missing segment for VNI");
 
     // Is the register live before? Otherwise we may have to add a read-undef
-    // flag for subregister defs.
+    // flag for subregister defs. If there is an earlier segment that no
+    // longer reaches this def, the interval now has disconnected components
+    // and will need to be split.
     Register VReg = LI.reg();
     if (MRI->shouldTrackSubRegLiveness(VReg)) {
       if ((I == LI.begin() || std::prev(I)->end < Def) && !VNI->isPHIDef()) {
         MachineInstr *MI = getInstructionFromIndex(Def);
         MI->setRegisterDefReadUndef(VReg);
+        if (I != LI.begin())
+          MayHaveSplitComponents = true;
       }
     }
 

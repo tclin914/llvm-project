@@ -18620,9 +18620,7 @@ static SDValue simplifyOp_VL(SDNode *N) {
   SDValue B = N->getOperand(1);
   SDValue Passthru = N->getOperand(2);
   if (!Passthru.isUndef())
-    // TODO:This could be a vmerge instead
     return SDValue();
-  ;
   if (ISD::isConstantSplatVectorAllZeros(B.getNode()))
     return A;
   // Peek through fixed to scalable

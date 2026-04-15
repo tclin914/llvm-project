@@ -4826,9 +4826,8 @@ static bool usesAllOnesMask(SDValue MaskOp) {
            Opc == RISCV::PseudoVMSET_M_B8;
   };
 
-  // TODO: Check that the VMSET is the expected bitwidth? The pseudo has
-  // undefined behaviour if it's the wrong bitwidth, so we could choose to
-  // assume that it's all-ones? Same applies to its VL.
+  // A wrong-bitwidth (or wrong-VL) VMSET pseudo is undefined behavior, so we
+  // can safely treat any VMSET reaching here as all-ones without checking.
   return MaskOp->isMachineOpcode() && IsVMSet(MaskOp.getMachineOpcode());
 }
 

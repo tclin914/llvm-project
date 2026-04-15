@@ -176,9 +176,8 @@ bool RISCVVectorPeephole::isAllOnesMask(const MachineInstr *MaskDef) const {
   while (MaskDef->isCopy() && MaskDef->getOperand(1).getReg().isVirtual())
     MaskDef = MRI->getVRegDef(MaskDef->getOperand(1).getReg());
 
-  // TODO: Check that the VMSET is the expected bitwidth? The pseudo has
-  // undefined behaviour if it's the wrong bitwidth, so we could choose to
-  // assume that it's all-ones? Same applies to its VL.
+  // A wrong-bitwidth (or wrong-VL) VMSET pseudo is undefined behavior, so we
+  // can safely treat any VMSET reaching here as all-ones without checking.
   switch (MaskDef->getOpcode()) {
   case RISCV::PseudoVMSET_M_B1:
   case RISCV::PseudoVMSET_M_B2:

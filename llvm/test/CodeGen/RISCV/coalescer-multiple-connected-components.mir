@@ -1,0 +1,103 @@
+# RUN: not --crash llc -verify-coalescing -mtriple=riscv64 -run-pass=register-coalescer -o - %s 2>&1 | FileCheck %s
+
+# Pre-commit test for https://github.com/llvm/llvm-project/issues/191139
+#
+# The register coalescer turns a subregister COPY into a read-undef def.
+# After rerunning shrinkToUses the live interval of a vrm8 register ends up
+# with multiple disconnected components, but computeDeadValues does not
+# signal that the interval may have split components, so
+# splitSeparateComponents is never called and -verify-machineinstrs aborts
+# with "Multiple connected components in live interval".
+#
+# Once the underlying issue is fixed this test will be converted to expect
+# successful coalescing output.
+
+# CHECK: Multiple connected components in live interval
+
+---
+name:            foo
+tracksRegLiveness: true
+body:             |
+  bb.0:
+    successors: %bb.1(0x80000000)
+    liveins: $x10, $x11
+
+    %0:gpr = COPY killed $x11
+    %1:gpr = COPY killed $x10
+    %2:vr  = PseudoVMV_S_X undef %2, killed %1, 16, 6
+    %3:gpr = COPY $x0
+    %4:vr  = COPY killed %2
+    %4:vr  = PseudoVMV_S_X %4, %3, 16, 6
+    undef %5.sub_vrm1_0:vrm8 = COPY killed %4
+    %6:vrm2 = COPY %5.sub_vrm2_0
+    %7:vr  = PseudoVMV_V_I_M1 undef %7, 1, 16, 6, 0
+    undef %8.sub_vrm1_0:vrm2 = COPY killed %7
+    %9:vrnov0 = INIT_UNDEF
+    %10:vrm2 = COPY killed %8
+    %10.sub_vrm1_1:vrm2 = COPY killed %9
+    %11:vrm2 = COPY killed %6
+    early-clobber %11:vrm2 = PseudoVSLIDEUP_VI_M2 %11, killed %10, 2, 3, 6, 0
+    %12:vrm4nov0 = INIT_UNDEF
+    %13:vrm8 = COPY %5
+    %13.sub_vrm4_1:vrm8 = COPY killed %12
+    %14:vrm2nov0 = INIT_UNDEF
+    %15:vrm8 = COPY killed %13
+    %15.sub_vrm2_1:vrm8 = COPY killed %14
+    %16:vrnov0 = INIT_UNDEF
+    %17:vrm8 = COPY killed %15
+    %17.sub_vrm1_1:vrm8 = COPY killed %16
+    early-clobber %18:vr = PseudoVMSLE_VI_M8 killed %17, -1, 16, 6
+    %19:vr = COPY killed %18
+    %20:gpr = PseudoVMV_X_S killed %19, 4
+    %21:vr = PseudoVMV_S_X undef %21, killed %3, 16, 6
+    undef %22.sub_vrm1_0:vrm2 = COPY killed %21
+    %23:vrnov0 = INIT_UNDEF
+    %24:vrm2 = COPY killed %22
+    %24.sub_vrm1_1:vrm2 = COPY killed %23
+    %25:vrm2 = COPY killed %11
+    early-clobber %25:vrm2 = PseudoVSLIDEUP_VI_M2 %25, killed %24, 3, 4, 6, 0
+    %26:vrm8 = COPY killed %5
+    %26.sub_vrm2_0:vrm8 = COPY killed %25
+    %27:vrm4nov0 = INIT_UNDEF
+    %28:vrm8 = COPY killed %26
+    %28.sub_vrm4_1:vrm8 = COPY killed %27
+    %29:vrm2nov0 = INIT_UNDEF
+    %30:vrm8 = COPY killed %28
+    %30.sub_vrm2_1:vrm8 = COPY killed %29
+    early-clobber %31:vr = PseudoVMSLE_VI_M8 killed %30, -1, 16, 6
+    %32:vr = COPY killed %31
+    %33:gpr = PseudoVMV_X_S killed %32, 4
+    %34:gpr = SLLI %33, 48
+
+  bb.1:
+    successors: %bb.1(0x7c000000), %bb.2(0x04000000)
+    BNE %34, $x0, %bb.1
+    PseudoBR %bb.2
+
+  bb.2:
+    successors: %bb.4(0x40000000), %bb.3(0x40000000)
+    %35:gpr = ANDI killed %0, 1
+    BNE killed %35, $x0, %bb.4
+    PseudoBR %bb.3
+
+  bb.3:
+    successors: %bb.8(0x50000000), %bb.7(0x30000000)
+    BNE killed %20, $x0, %bb.8
+    PseudoBR %bb.7
+
+  bb.4:
+    successors: %bb.6(0x50000000), %bb.5(0x30000000)
+    BNE killed %33, $x0, %bb.6
+    PseudoBR %bb.5
+
+  bb.5:
+    PseudoRET
+
+  bb.6:
+    PseudoRET
+
+  bb.7:
+    PseudoRET
+
+  bb.8:
+    PseudoRET

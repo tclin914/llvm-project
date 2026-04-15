@@ -92,7 +92,6 @@ define <2 x i16> @test_orn_h(<2 x i16> %a, <2 x i16> %b) {
   ret <2 x i16> %res
 }
 
-; FIXME: A bitcast is getting in the way on RV64.
 define <2 x i16> @test_xnor_h(<2 x i16> %a, <2 x i16> %b) {
 ; CHECK-LABEL: test_xnor_h:
 ; CHECK:       # %bb.0:
@@ -151,7 +150,6 @@ define <4 x i8> @test_orn_b(<4 x i8> %a, <4 x i8> %b) {
   ret <4 x i8> %res
 }
 
-; FIXME: A bitcast is getting in the way on RV64.
 define <4 x i8> @test_xnor_b(<4 x i8> %a, <4 x i8> %b) {
 ; CHECK-LABEL: test_xnor_b:
 ; CHECK:       # %bb.0:

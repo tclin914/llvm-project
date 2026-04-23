@@ -1023,11 +1023,9 @@ define <2 x float> @vfwsub_wv_v2bf16(ptr %x, ptr %y) {
 ; ZVFBFA-LABEL: vfwsub_wv_v2bf16:
 ; ZVFBFA:       # %bb.0:
 ; ZVFBFA-NEXT:    vsetivli zero, 2, e16alt, mf4, ta, ma
-; ZVFBFA-NEXT:    vle16.v v8, (a1)
-; ZVFBFA-NEXT:    vle32.v v9, (a0)
-; ZVFBFA-NEXT:    vfwcvt.f.f.v v10, v8
-; ZVFBFA-NEXT:    vsetvli zero, zero, e32, mf2, ta, ma
-; ZVFBFA-NEXT:    vfsub.vv v8, v9, v10
+; ZVFBFA-NEXT:    vle32.v v8, (a0)
+; ZVFBFA-NEXT:    vle16.v v9, (a1)
+; ZVFBFA-NEXT:    vfwsub.wv v8, v8, v9
 ; ZVFBFA-NEXT:    ret
   %a = load <2 x float>, ptr %x
   %b = load <2 x bfloat>, ptr %y
@@ -1050,11 +1048,9 @@ define <4 x float> @vfwsub_wv_v4bf16(ptr %x, ptr %y) {
 ; ZVFBFA-LABEL: vfwsub_wv_v4bf16:
 ; ZVFBFA:       # %bb.0:
 ; ZVFBFA-NEXT:    vsetivli zero, 4, e16alt, mf2, ta, ma
-; ZVFBFA-NEXT:    vle16.v v8, (a1)
-; ZVFBFA-NEXT:    vle32.v v9, (a0)
-; ZVFBFA-NEXT:    vfwcvt.f.f.v v10, v8
-; ZVFBFA-NEXT:    vsetvli zero, zero, e32, m1, ta, ma
-; ZVFBFA-NEXT:    vfsub.vv v8, v9, v10
+; ZVFBFA-NEXT:    vle32.v v8, (a0)
+; ZVFBFA-NEXT:    vle16.v v9, (a1)
+; ZVFBFA-NEXT:    vfwsub.wv v8, v8, v9
 ; ZVFBFA-NEXT:    ret
   %a = load <4 x float>, ptr %x
   %b = load <4 x bfloat>, ptr %y
@@ -1077,11 +1073,9 @@ define <8 x float> @vfwsub_wv_v8bf16(ptr %x, ptr %y) {
 ; ZVFBFA-LABEL: vfwsub_wv_v8bf16:
 ; ZVFBFA:       # %bb.0:
 ; ZVFBFA-NEXT:    vsetivli zero, 8, e16alt, m1, ta, ma
-; ZVFBFA-NEXT:    vle16.v v12, (a1)
 ; ZVFBFA-NEXT:    vle32.v v8, (a0)
-; ZVFBFA-NEXT:    vfwcvt.f.f.v v10, v12
-; ZVFBFA-NEXT:    vsetvli zero, zero, e32, m2, ta, ma
-; ZVFBFA-NEXT:    vfsub.vv v8, v8, v10
+; ZVFBFA-NEXT:    vle16.v v10, (a1)
+; ZVFBFA-NEXT:    vfwsub.wv v8, v8, v10
 ; ZVFBFA-NEXT:    ret
   %a = load <8 x float>, ptr %x
   %b = load <8 x bfloat>, ptr %y
@@ -1104,11 +1098,9 @@ define <16 x float> @vfwsub_wv_v16bf16(ptr %x, ptr %y) {
 ; ZVFBFA-LABEL: vfwsub_wv_v16bf16:
 ; ZVFBFA:       # %bb.0:
 ; ZVFBFA-NEXT:    vsetivli zero, 16, e16alt, m2, ta, ma
-; ZVFBFA-NEXT:    vle16.v v16, (a1)
 ; ZVFBFA-NEXT:    vle32.v v8, (a0)
-; ZVFBFA-NEXT:    vfwcvt.f.f.v v12, v16
-; ZVFBFA-NEXT:    vsetvli zero, zero, e32, m4, ta, ma
-; ZVFBFA-NEXT:    vfsub.vv v8, v8, v12
+; ZVFBFA-NEXT:    vle16.v v12, (a1)
+; ZVFBFA-NEXT:    vfwsub.wv v8, v8, v12
 ; ZVFBFA-NEXT:    ret
   %a = load <16 x float>, ptr %x
   %b = load <16 x bfloat>, ptr %y
@@ -1133,11 +1125,9 @@ define <32 x float> @vfwsub_wv_v32bf16(ptr %x, ptr %y) {
 ; ZVFBFA:       # %bb.0:
 ; ZVFBFA-NEXT:    li a2, 32
 ; ZVFBFA-NEXT:    vsetvli zero, a2, e16alt, m4, ta, ma
-; ZVFBFA-NEXT:    vle16.v v24, (a1)
 ; ZVFBFA-NEXT:    vle32.v v8, (a0)
-; ZVFBFA-NEXT:    vfwcvt.f.f.v v16, v24
-; ZVFBFA-NEXT:    vsetvli zero, zero, e32, m8, ta, ma
-; ZVFBFA-NEXT:    vfsub.vv v8, v8, v16
+; ZVFBFA-NEXT:    vle16.v v16, (a1)
+; ZVFBFA-NEXT:    vfwsub.wv v8, v8, v16
 ; ZVFBFA-NEXT:    ret
   %a = load <32 x float>, ptr %x
   %b = load <32 x bfloat>, ptr %y
@@ -1162,10 +1152,7 @@ define <2 x float> @vfwsub_wf_v2bf16(ptr %x, bfloat %y) {
 ; ZVFBFA:       # %bb.0:
 ; ZVFBFA-NEXT:    vsetivli zero, 2, e16alt, mf4, ta, ma
 ; ZVFBFA-NEXT:    vle32.v v8, (a0)
-; ZVFBFA-NEXT:    vfmv.v.f v9, fa0
-; ZVFBFA-NEXT:    vfwcvt.f.f.v v10, v9
-; ZVFBFA-NEXT:    vsetvli zero, zero, e32, mf2, ta, ma
-; ZVFBFA-NEXT:    vfsub.vv v8, v8, v10
+; ZVFBFA-NEXT:    vfwsub.wf v8, v8, fa0
 ; ZVFBFA-NEXT:    ret
   %a = load <2 x float>, ptr %x
   %b = insertelement <2 x bfloat> poison, bfloat %y, i32 0
@@ -1191,10 +1178,7 @@ define <4 x float> @vfwsub_wf_v4bf16(ptr %x, bfloat %y) {
 ; ZVFBFA:       # %bb.0:
 ; ZVFBFA-NEXT:    vsetivli zero, 4, e16alt, mf2, ta, ma
 ; ZVFBFA-NEXT:    vle32.v v8, (a0)
-; ZVFBFA-NEXT:    vfmv.v.f v9, fa0
-; ZVFBFA-NEXT:    vfwcvt.f.f.v v10, v9
-; ZVFBFA-NEXT:    vsetvli zero, zero, e32, m1, ta, ma
-; ZVFBFA-NEXT:    vfsub.vv v8, v8, v10
+; ZVFBFA-NEXT:    vfwsub.wf v8, v8, fa0
 ; ZVFBFA-NEXT:    ret
   %a = load <4 x float>, ptr %x
   %b = insertelement <4 x bfloat> poison, bfloat %y, i32 0
@@ -1220,10 +1204,7 @@ define <8 x float> @vfwsub_wf_v8bf16(ptr %x, bfloat %y) {
 ; ZVFBFA:       # %bb.0:
 ; ZVFBFA-NEXT:    vsetivli zero, 8, e16alt, m1, ta, ma
 ; ZVFBFA-NEXT:    vle32.v v8, (a0)
-; ZVFBFA-NEXT:    vfmv.v.f v12, fa0
-; ZVFBFA-NEXT:    vfwcvt.f.f.v v10, v12
-; ZVFBFA-NEXT:    vsetvli zero, zero, e32, m2, ta, ma
-; ZVFBFA-NEXT:    vfsub.vv v8, v8, v10
+; ZVFBFA-NEXT:    vfwsub.wf v8, v8, fa0
 ; ZVFBFA-NEXT:    ret
   %a = load <8 x float>, ptr %x
   %b = insertelement <8 x bfloat> poison, bfloat %y, i32 0
@@ -1249,10 +1230,7 @@ define <16 x float> @vfwsub_wf_v16bf16(ptr %x, bfloat %y) {
 ; ZVFBFA:       # %bb.0:
 ; ZVFBFA-NEXT:    vsetivli zero, 16, e16alt, m2, ta, ma
 ; ZVFBFA-NEXT:    vle32.v v8, (a0)
-; ZVFBFA-NEXT:    vfmv.v.f v16, fa0
-; ZVFBFA-NEXT:    vfwcvt.f.f.v v12, v16
-; ZVFBFA-NEXT:    vsetvli zero, zero, e32, m4, ta, ma
-; ZVFBFA-NEXT:    vfsub.vv v8, v8, v12
+; ZVFBFA-NEXT:    vfwsub.wf v8, v8, fa0
 ; ZVFBFA-NEXT:    ret
   %a = load <16 x float>, ptr %x
   %b = insertelement <16 x bfloat> poison, bfloat %y, i32 0

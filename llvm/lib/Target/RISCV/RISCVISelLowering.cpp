@@ -18510,6 +18510,12 @@ canFoldToVW_W(SDNode *Root, const NodeExtensionHelper &LHS,
         NodeExtensionHelper::getWOpcode(Root->getOpcode(), ExtKind::FPExt),
         Root, LHS, /*LHSExt=*/std::nullopt, RHS, /*RHSExt=*/{ExtKind::FPExt});
 
+  if (RHS.SupportsBF16Ext && Subtarget.hasVInstructionsBF16())
+    return CombineResult(
+        NodeExtensionHelper::getWOpcode(Root->getOpcode(), ExtKind::BF16Ext),
+        Root, LHS, /*LHSExt=*/std::nullopt, RHS,
+        /*RHSExt=*/{ExtKind::BF16Ext});
+
   // FIXME: Is it useful to form a vwadd.wx or vwsub.wx if it removes a scalar
   // sext/zext?
   // Control this behavior behind an option (AllowSplatInVW_W) for testing
@@ -18566,6 +18572,21 @@ canFoldToVWWithFPEXT(SDNode *Root, const NodeExtensionHelper &LHS,
   if (LHS.SupportsFPExt)
     return CombineResult(NodeExtensionHelper::getFPExtOpcode(Root->getOpcode()),
                          Root, LHS, /*LHSExt=*/{ExtKind::FPExt}, RHS,
+                         /*RHSExt=*/std::nullopt);
+  return std::nullopt;
+}
+
+/// Check if \p Root follows a pattern Root(bf16ext(LHS), RHS)
+///
+/// \returns std::nullopt if the pattern doesn't match or a CombineResult that
+/// can be used to apply the pattern.
+static std::optional<CombineResult>
+canFoldToVWWithBF16EXT(SDNode *Root, const NodeExtensionHelper &LHS,
+                       const NodeExtensionHelper &RHS, SelectionDAG &DAG,
+                       const RISCVSubtarget &Subtarget) {
+  if (LHS.SupportsBF16Ext)
+    return CombineResult(NodeExtensionHelper::getFPExtOpcode(Root->getOpcode()),
+                         Root, LHS, /*LHSExt=*/{ExtKind::BF16Ext}, RHS,
                          /*RHSExt=*/std::nullopt);
   return std::nullopt;
 }
@@ -18643,6 +18664,8 @@ NodeExtensionHelper::getSupportedFoldings(const SDNode *Root,
   case RISCVISD::VFWSUB_W_VL:
     // vfwadd_w|vfwsub_w -> vfwadd|vfwsub
     Strategies.push_back(canFoldToVWWithFPEXT);
+    if (Subtarget.hasVInstructionsBF16())
+      Strategies.push_back(canFoldToVWWithBF16EXT);
     break;
   default:
     llvm_unreachable("Unexpected opcode");

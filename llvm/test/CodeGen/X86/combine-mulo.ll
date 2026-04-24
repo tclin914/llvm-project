@@ -93,6 +93,7 @@ define <4 x i32> @combine_vec_umul_two(<4 x i32> %a0, <4 x i32> %a1) {
 define i32 @combine_smul_two_poison(i32 %a0) {
 ; CHECK-LABEL: combine_smul_two_poison:
 ; CHECK:       # %bb.0:
+; CHECK-NEXT:    # implicit-def: $eax
 ; CHECK-NEXT:    addl %eax, %eax
 ; CHECK-NEXT:    cmovol %edi, %eax
 ; CHECK-NEXT:    retq
@@ -107,6 +108,7 @@ define i32 @combine_smul_two_poison(i32 %a0) {
 define i32 @combine_umul_two_poison(i32 %a0) {
 ; CHECK-LABEL: combine_umul_two_poison:
 ; CHECK:       # %bb.0:
+; CHECK-NEXT:    # implicit-def: $eax
 ; CHECK-NEXT:    addl %eax, %eax
 ; CHECK-NEXT:    cmovbl %edi, %eax
 ; CHECK-NEXT:    retq
@@ -163,6 +165,7 @@ define i32 @combine_smul_two_lshr_load(ptr %p, i32 %a1) {
 ; CHECK-NEXT:    movl (%rdi), %eax
 ; CHECK-NEXT:    shrl $2, %eax
 ; CHECK-NEXT:    addl %eax, %eax
+; CHECK-NEXT:    cmovol %esi, %eax
 ; CHECK-NEXT:    retq
   %l = load i32, ptr %p
   %x = lshr i32 %l, 2
@@ -181,6 +184,7 @@ define i32 @combine_umul_two_lshr_load(ptr %p, i32 %a1) {
 ; CHECK-NEXT:    movl (%rdi), %eax
 ; CHECK-NEXT:    shrl %eax
 ; CHECK-NEXT:    addl %eax, %eax
+; CHECK-NEXT:    cmovbl %esi, %eax
 ; CHECK-NEXT:    retq
   %l = load i32, ptr %p
   %x = lshr i32 %l, 1

@@ -6067,12 +6067,13 @@ SDValue DAGCombiner::visitMULO(SDNode *N) {
     return CombineTo(N, DAG.getConstant(0, DL, VT),
                      DAG.getConstant(0, DL, CarryVT));
 
-  // (mulo x, 2) -> (addo x, x)
-  // FIXME: This needs a freeze.
+  // (mulo x, 2) -> (addo freeze(x), freeze(x))
   if (N1C && N1C->getAPIntValue() == 2 &&
-      (!IsSigned || VT.getScalarSizeInBits() > 2))
+      (!IsSigned || VT.getScalarSizeInBits() > 2)) {
+    SDValue Frozen = DAG.getFreeze(N0);
     return DAG.getNode(IsSigned ? ISD::SADDO : ISD::UADDO, DL,
-                       N->getVTList(), N0, N0);
+                       N->getVTList(), Frozen, Frozen);
+  }
 
   // A 1 bit SMULO overflows if both inputs are 1.
   if (IsSigned && VT.getScalarSizeInBits() == 1) {

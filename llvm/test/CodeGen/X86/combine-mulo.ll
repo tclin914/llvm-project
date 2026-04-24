@@ -89,6 +89,72 @@ define <4 x i32> @combine_vec_umul_two(<4 x i32> %a0, <4 x i32> %a1) {
   ret <4 x i32> %4
 }
 
+; fold (smulo poison, 2) -> (saddo freeze(poison), freeze(poison))
+define i32 @combine_smul_two_poison(i32 %a0) {
+; CHECK-LABEL: combine_smul_two_poison:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    addl %eax, %eax
+; CHECK-NEXT:    cmovol %edi, %eax
+; CHECK-NEXT:    retq
+  %1 = call {i32, i1} @llvm.smul.with.overflow.i32(i32 poison, i32 2)
+  %2 = extractvalue {i32, i1} %1, 0
+  %3 = extractvalue {i32, i1} %1, 1
+  %4 = select i1 %3, i32 %a0, i32 %2
+  ret i32 %4
+}
+
+; fold (umulo poison, 2) -> (uaddo freeze(poison), freeze(poison))
+define i32 @combine_umul_two_poison(i32 %a0) {
+; CHECK-LABEL: combine_umul_two_poison:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    addl %eax, %eax
+; CHECK-NEXT:    cmovbl %edi, %eax
+; CHECK-NEXT:    retq
+  %1 = call {i32, i1} @llvm.umul.with.overflow.i32(i32 poison, i32 2)
+  %2 = extractvalue {i32, i1} %1, 0
+  %3 = extractvalue {i32, i1} %1, 1
+  %4 = select i1 %3, i32 %a0, i32 %2
+  ret i32 %4
+}
+
+; fold (smulo x, 2) where x is a maybe-poison shl nsw result
+define i32 @combine_smul_two_shl_nsw(i32 %a0, i32 %a1, i32 %a2) {
+; CHECK-LABEL: combine_smul_two_shl_nsw:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    movl %esi, %ecx
+; CHECK-NEXT:    movl %edi, %eax
+; CHECK-NEXT:    # kill: def $cl killed $cl killed $ecx
+; CHECK-NEXT:    shll %cl, %eax
+; CHECK-NEXT:    addl %eax, %eax
+; CHECK-NEXT:    cmovol %edx, %eax
+; CHECK-NEXT:    retq
+  %p = shl nsw i32 %a0, %a1
+  %1 = call {i32, i1} @llvm.smul.with.overflow.i32(i32 %p, i32 2)
+  %2 = extractvalue {i32, i1} %1, 0
+  %3 = extractvalue {i32, i1} %1, 1
+  %4 = select i1 %3, i32 %a2, i32 %2
+  ret i32 %4
+}
+
+; fold (umulo x, 2) where x is a maybe-poison shl nsw result
+define i32 @combine_umul_two_shl_nsw(i32 %a0, i32 %a1, i32 %a2) {
+; CHECK-LABEL: combine_umul_two_shl_nsw:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    movl %esi, %ecx
+; CHECK-NEXT:    movl %edi, %eax
+; CHECK-NEXT:    # kill: def $cl killed $cl killed $ecx
+; CHECK-NEXT:    shll %cl, %eax
+; CHECK-NEXT:    addl %eax, %eax
+; CHECK-NEXT:    cmovbl %edx, %eax
+; CHECK-NEXT:    retq
+  %p = shl nsw i32 %a0, %a1
+  %1 = call {i32, i1} @llvm.umul.with.overflow.i32(i32 %p, i32 2)
+  %2 = extractvalue {i32, i1} %1, 0
+  %3 = extractvalue {i32, i1} %1, 1
+  %4 = select i1 %3, i32 %a2, i32 %2
+  ret i32 %4
+}
+
 define { i32, i1 } @combine_smul_nsw(i32 %a, i32 %b) {
 ; CHECK-LABEL: combine_smul_nsw:
 ; CHECK:       # %bb.0:

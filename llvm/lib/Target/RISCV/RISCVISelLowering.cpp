@@ -983,6 +983,8 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
                           ISD::VP_CTTZ_ELTS, ISD::VP_CTTZ_ELTS_ZERO_POISON},
                          VT, Custom);
 
+      setOperationAction(ISD::GET_ACTIVE_LANE_MASK, VT, Custom);
+
       setOperationAction(
           {ISD::VECREDUCE_AND, ISD::VECREDUCE_OR, ISD::VECREDUCE_XOR}, VT,
           Custom);
@@ -2040,6 +2042,22 @@ bool RISCVTargetLowering::shouldExpandGetVectorLength(EVT TripCountVT,
 bool RISCVTargetLowering::shouldExpandCttzElements(EVT VT) const {
   return !Subtarget.hasVInstructions() ||
          VT.getVectorElementType() != MVT::i1 || !isTypeLegal(VT);
+}
+
+bool RISCVTargetLowering::shouldExpandGetActiveLaneMask(EVT ResVT,
+                                                        EVT OpVT) const {
+  // Let RISC-V custom-lower GET_ACTIVE_LANE_MASK when the default expansion
+  // would produce vector types wider than ELEN (e.g. nxv4i64 on Zve32f).
+  if (!Subtarget.hasVInstructions() ||
+      ResVT.getVectorElementType() != MVT::i1 || !isTypeLegal(ResVT))
+    return true;
+
+  // If the operand type fits in ELEN, the default expansion is fine.
+  if (OpVT.getFixedSizeInBits() <= Subtarget.getELen())
+    return true;
+
+  // Don't expand — we'll custom-lower using a legal element type.
+  return false;
 }
 
 void RISCVTargetLowering::getTgtMemIntrinsic(
@@ -8553,6 +8571,8 @@ SDValue RISCVTargetLowering::LowerOperation(SDValue Op,
     return lowerVECTOR_INTERLEAVE(Op, DAG);
   case ISD::STEP_VECTOR:
     return lowerSTEP_VECTOR(Op, DAG);
+  case ISD::GET_ACTIVE_LANE_MASK:
+    return lowerGET_ACTIVE_LANE_MASK(Op, DAG);
   case ISD::VECTOR_REVERSE:
     return lowerVECTOR_REVERSE(Op, DAG);
   case ISD::VECTOR_SPLICE_LEFT:
@@ -13462,6 +13482,54 @@ SDValue RISCVTargetLowering::lowerSTEP_VECTOR(SDValue Op,
     }
   }
   return StepVec;
+}
+
+// Custom-lower GET_ACTIVE_LANE_MASK to avoid creating vector types wider than
+// ELEN during the default expansion. This is needed for Zve32f/Zve32x targets
+// where the operand type (e.g. i64) would produce illegal vector types
+// (e.g. nxv4i64) in the default expansion.
+SDValue RISCVTargetLowering::lowerGET_ACTIVE_LANE_MASK(SDValue Op,
+                                                       SelectionDAG &DAG) const {
+  SDLoc DL(Op);
+  MVT MaskVT = Op.getSimpleValueType();
+  SDValue Index = Op.getOperand(0);
+  SDValue TripCount = Op.getOperand(1);
+
+  // Use the widest legal vector element type, capped at ELEN.
+  unsigned ELen = Subtarget.getELen();
+  MVT ElemVT = MVT::getIntegerVT(ELen);
+  MVT VecVT = MVT::getVectorVT(ElemVT, MaskVT.getVectorElementCount());
+  MVT XLenVT = Subtarget.getXLenVT();
+
+  // Clamp the i64 Index and TripCount to the ELen-bit range so that all
+  // arithmetic fits in legal vector element types.
+  //
+  // get_active_lane_mask semantics: lane_i is active iff
+  //   (Index UADDSAT i) < TripCount
+  //
+  // Clamping both values to ElemMax = 2^ELen - 1 is safe:
+  // - If TripCount > ElemMax, all lanes with in-range (Index+i) are active.
+  //   After clamping, UADDSAT(clamped_Index, i) <= ElemMax = clamped_TripCount,
+  //   so those lanes stay active. Lanes beyond TripCount would have
+  //   Index+i >= TripCount > ElemMax, so UADDSAT saturates to ElemMax which
+  //   is NOT < ElemMax (the clamped TripCount), making them inactive — correct.
+  // - If Index > ElemMax, then Index >= TripCount (since TripCount is also
+  //   clamped to ElemMax), so all lanes should be inactive. After clamping,
+  //   UADDSAT(ElemMax, i) = ElemMax >= clamped_TripCount, so all lanes are
+  //   inactive — correct.
+  APInt ElemMax = APInt::getLowBitsSet(XLenVT.getSizeInBits(), ELen);
+  SDValue MaxVal = DAG.getConstant(ElemMax, DL, XLenVT);
+  Index = DAG.getNode(ISD::UMIN, DL, XLenVT, Index, MaxVal);
+  TripCount = DAG.getNode(ISD::UMIN, DL, XLenVT, TripCount, MaxVal);
+
+  // The splat_vector of an XLen scalar to a vector with ELen < XLen elements
+  // is handled by RISCV's custom SPLAT_VECTOR lowering (VMV_V_X truncates
+  // the scalar to the element width).
+  SDValue VIndex = DAG.getSplat(VecVT, DL, Index);
+  SDValue VTripCount = DAG.getSplat(VecVT, DL, TripCount);
+  SDValue VStep = DAG.getStepVector(DL, VecVT);
+  SDValue VInduction = DAG.getNode(ISD::UADDSAT, DL, VecVT, VIndex, VStep);
+  return DAG.getSetCC(DL, MaskVT, VInduction, VTripCount, ISD::SETULT);
 }
 
 // Implement vector_reverse using vrgather.vv with indices determined by

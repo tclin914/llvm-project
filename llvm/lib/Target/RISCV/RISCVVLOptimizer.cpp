@@ -847,8 +847,10 @@ static std::optional<unsigned> getOperandLog2EEW(const MachineOperand &MO) {
 
   // Vector Register Gather with 16-bit Index Elements Instruction
   // Dest and source data EEW=SEW. Index vector EEW=16.
+  // The index vector is vs1, which is operand 3 (def=0, passthru=1, vs2=2,
+  // vs1=3); vs2 is the source data read at SEW.
   case RISCV::VRGATHEREI16_VV: {
-    if (MO.getOperandNo() == 2)
+    if (MO.getOperandNo() == 3)
       return 4;
     return MILog2SEW;
   }

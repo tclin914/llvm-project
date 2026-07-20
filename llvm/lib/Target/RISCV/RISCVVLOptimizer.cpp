@@ -206,10 +206,14 @@ getEMULEqualsEEWDivSEWTimesLMUL(unsigned Log2EEW, const MachineInstr &MI) {
 static unsigned getIntegerExtensionOperandEEW(unsigned Factor,
                                               const MachineInstr &MI,
                                               const MachineOperand &MO) {
-  unsigned MILog2SEW =
-      MI.getOperand(RISCVII::getSEWOpNum(MI.getDesc())).getImm();
+  const MCInstrDesc &Desc = MI.getDesc();
+  unsigned MILog2SEW = MI.getOperand(RISCVII::getSEWOpNum(Desc)).getImm();
 
-  if (MO.getOperandNo() == 0)
+  // The dest and the passthru (which is tied to the dest) have EEW=SEW; only
+  // the source operand is narrower (EEW=SEW/Factor).
+  bool HasPassthru = RISCVII::isFirstDefTiedToFirstUse(Desc);
+  if (MO.getOperandNo() == 0 ||
+      (HasPassthru && MO.getOperandNo() == MI.getNumExplicitDefs()))
     return MILog2SEW;
 
   unsigned MISEW = 1 << MILog2SEW;

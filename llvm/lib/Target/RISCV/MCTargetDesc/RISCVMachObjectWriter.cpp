@@ -285,7 +285,7 @@ void RISCVMachObjectWriter::recordRelocation(
       return;
     }
     emitRelocation(Writer, Fragment, FixupOffset, RelSymbol, Index,
-                   /*IsPCRel*/ false, /*Log2Size*/ ~0U,
+                   /*IsPCRel*/ false, Log2Size,
                    /*Type*/ MachO::RISCV_RELOC_UNSIGNED);
     return;
   }

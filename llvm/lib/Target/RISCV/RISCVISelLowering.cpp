@@ -5921,6 +5921,13 @@ static SDValue getWideningInterleave(SDValue EvenV, SDValue OddV,
   if (OddV.isUndef())
     return getWideningSpread(EvenV, 2, 0, DL, DAG);
 
+  // Without Zvbb, OddV is used twice (vwaddu.vv and vwmaccu.vx), so freeze it
+  // to ensure both uses observe the same value if it contains poison. Do this
+  // before the conversion to a scalable container so the freeze doesn't
+  // prevent the undef passthru of the insert_subvector from being folded.
+  if (!Subtarget.hasStdExtZvbb())
+    OddV = DAG.getFreeze(OddV);
+
   MVT VecVT = EvenV.getSimpleValueType();
   MVT VecContainerVT = VecVT; // <vscale x n x ty>
   // Convert fixed vectors to scalable if needed
@@ -5961,9 +5968,6 @@ static SDValue getWideningInterleave(SDValue EvenV, SDValue OddV,
     Interleaved = DAG.getNode(RISCVISD::VWADDU_W_VL, DL, WideContainerVT,
                               Interleaved, EvenV, Passthru, Mask, VL);
   } else {
-    // FIXME: We should freeze the odd vector here. We already handled the case
-    // of provably undef/poison above.
-
     // Widen EvenV and OddV with 0s and add one copy of OddV to EvenV with
     // vwaddu.vv
     Interleaved = DAG.getNode(RISCVISD::VWADDU_VL, DL, WideContainerVT, EvenV,

@@ -15426,3 +15426,40 @@ define <vscale x 8 x i16> @interleave4_same_const_splat_nxv8i16() {
   %retval = call <vscale x 8 x i16> @llvm.vector.interleave4.nxv8i16(<vscale x 2 x i16> splat(i16 3), <vscale x 2 x i16> splat(i16 3), <vscale x 2 x i16> splat(i16 3), <vscale x 2 x i16> splat(i16 3))
   ret <vscale x 8 x i16> %retval
 }
+
+; The odd operand contains poison lanes. Without Zvbb it is used twice (vwaddu
+; and vwmaccu), so it must be frozen to guarantee both uses see the same value.
+define <vscale x 4 x i32> @vector_interleave_nxv4i32_poison_odd(<vscale x 2 x i32> %a, i32 %x) {
+; V-LABEL: vector_interleave_nxv4i32_poison_odd:
+; V:       # %bb.0:
+; V-NEXT:    vsetivli zero, 1, e32, m4, ta, ma
+; V-NEXT:    vmv1r.v v10, v8
+; V-NEXT:    vmv.s.x v11, a0
+; V-NEXT:    vsetvli a0, zero, e32, m1, ta, ma
+; V-NEXT:    vwaddu.vv v8, v10, v11
+; V-NEXT:    li a0, -1
+; V-NEXT:    vwmaccu.vx v8, a0, v11
+; V-NEXT:    ret
+;
+; ZVBB-LABEL: vector_interleave_nxv4i32_poison_odd:
+; ZVBB:       # %bb.0:
+; ZVBB-NEXT:    vsetvli a1, zero, e32, m1, ta, ma
+; ZVBB-NEXT:    vmv.s.x v11, a0
+; ZVBB-NEXT:    vmv1r.v v10, v8
+; ZVBB-NEXT:    li a0, 32
+; ZVBB-NEXT:    vwsll.vx v8, v11, a0
+; ZVBB-NEXT:    vwaddu.wv v8, v8, v10
+; ZVBB-NEXT:    ret
+;
+; ZVZIP-LABEL: vector_interleave_nxv4i32_poison_odd:
+; ZVZIP:       # %bb.0:
+; ZVZIP-NEXT:    vsetivli zero, 1, e32, m4, ta, ma
+; ZVZIP-NEXT:    vmv1r.v v10, v8
+; ZVZIP-NEXT:    vmv.s.x v11, a0
+; ZVZIP-NEXT:    vsetvli a0, zero, e32, m2, ta, ma
+; ZVZIP-NEXT:    vzip.vv v8, v10, v11
+; ZVZIP-NEXT:    ret
+  %b = insertelement <vscale x 2 x i32> poison, i32 %x, i32 0
+  %res = call <vscale x 4 x i32> @llvm.vector.interleave2.nxv4i32(<vscale x 2 x i32> %a, <vscale x 2 x i32> %b)
+  ret <vscale x 4 x i32> %res
+}

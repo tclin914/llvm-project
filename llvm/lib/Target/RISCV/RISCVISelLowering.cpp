@@ -20128,6 +20128,47 @@ static SDValue combineVMNOTOfSetCC(SDNode *N, SelectionDAG &DAG) {
                       Cmp.getOperand(3), Cmp.getOperand(4), Cmp.getOperand(5)});
 }
 
+// Returns true if N is a splat, possibly inserted into an undef vector. This
+// mirrors what the SplatPat ComplexPatterns accept during isel, plus the
+// generic splat nodes that are later lowered to VMV_V_X_VL and the
+// insert_subvector(undef, extract_subvector(x, 0), 0) wrapper left by
+// converting a fixed-length vector to and from its scalable container, which
+// the DAG combiner has not necessarily folded away yet.
+static bool isVectorSplat(SDValue N) {
+  if (N.getOpcode() == ISD::INSERT_SUBVECTOR) {
+    if (!N.getOperand(0).isUndef())
+      return false;
+    N = N.getOperand(1);
+    if (N.getOpcode() == ISD::EXTRACT_SUBVECTOR &&
+        isNullConstant(N.getOperand(1)))
+      N = N.getOperand(0);
+  }
+  if (N.getOpcode() == ISD::SPLAT_VECTOR)
+    return true;
+  if (auto *BV = dyn_cast<BuildVectorSDNode>(N))
+    return BV->getSplatValue() != SDValue();
+  return (N.getOpcode() == RISCVISD::VMV_V_X_VL ||
+          N.getOpcode() == RISCVISD::VMV_S_X_VL) &&
+         N.getOperand(0).isUndef();
+}
+
+// Canonicalize an integer (setcc_vl splat, x, cc) to (setcc_vl x, splat, cc')
+// with the operands of cc swapped, so that isel only needs to match the
+// scalar or immediate operand on the RHS.
+static SDValue performSETCC_VLCombine(SDNode *N, SelectionDAG &DAG) {
+  SDValue LHS = N->getOperand(0);
+  SDValue RHS = N->getOperand(1);
+  if (!LHS.getValueType().isInteger() || !isVectorSplat(LHS) ||
+      isVectorSplat(RHS))
+    return SDValue();
+
+  ISD::CondCode CC = cast<CondCodeSDNode>(N->getOperand(2))->get();
+  CC = ISD::getSetCCSwappedOperands(CC);
+  return DAG.getNode(RISCVISD::SETCC_VL, SDLoc(N), N->getValueType(0),
+                     {RHS, LHS, DAG.getCondCode(CC), N->getOperand(3),
+                      N->getOperand(4), N->getOperand(5)});
+}
+
 static SDValue performXORCombine(SDNode *N, SelectionDAG &DAG,
                                  const RISCVSubtarget &Subtarget) {
   SDValue N0 = N->getOperand(0);
@@ -26206,6 +26247,8 @@ SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
   }
   case RISCVISD::VMXOR_VL:
     return combineVMNOTOfSetCC(N, DAG);
+  case RISCVISD::SETCC_VL:
+    return performSETCC_VLCombine(N, DAG);
   case RISCVISD::VMERGE_VL: {
     // vmerge_vl allones, x, y, passthru, vl -> vmv_v_v passthru, x, vl
     SDValue Mask = N->getOperand(0);

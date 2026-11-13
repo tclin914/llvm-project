@@ -55,6 +55,22 @@
   define i32 @overlapped_first_reg_base_reg() {
     ret i32 0
   }
+
+  define i32 @split_single_memoperand(ptr %0) {
+    ret i32 0
+  }
+
+  define void @split_two_memoperands(ptr %0) {
+    ret void
+  }
+
+  define void @split_two_memoperands_reversed(ptr %0) {
+    ret void
+  }
+
+  define i32 @split_memoperands_different_pointers(ptr %0, ptr %1) {
+    ret i32 0
+  }
 ...
 ---
 # Valid consecutive even/odd register pair - should expand to LD_RV32
@@ -203,6 +219,79 @@ body: |
     ; CHECK-NEXT: PseudoRET implicit $x10
     $x11, $x14 = PseudoLD_RV32_OPT killed $x11, 0
     $x10 = ADD killed $x11, killed $x14
+    PseudoRET implicit $x10
+
+...
+---
+# A single 8-byte memory operand is split into two 4-byte halves.
+name: split_single_memoperand
+body: |
+  bb.0:
+    liveins: $x10
+
+    ; CHECK-LABEL: name: split_single_memoperand
+    ; CHECK: liveins: $x10
+    ; CHECK-NEXT: {{  $}}
+    ; CHECK-NEXT: $x11 = LW $x10, 0 :: (load (s32) from %ir.0, align 8)
+    ; CHECK-NEXT: $x13 = LW killed $x10, 4 :: (load (s32) from %ir.0 + 4, basealign 8)
+    ; CHECK-NEXT: $x10 = ADD killed $x11, killed $x13
+    ; CHECK-NEXT: PseudoRET implicit $x10
+    $x11, $x13 = PseudoLD_RV32_OPT killed $x10, 0 :: (load (s64) from %ir.0)
+    $x10 = ADD killed $x11, killed $x13
+    PseudoRET implicit $x10
+
+...
+---
+# Two 4-byte memory operands on the same pointer go to the matching halves.
+name: split_two_memoperands
+body: |
+  bb.0:
+    liveins: $x10, $x11, $x14
+
+    ; CHECK-LABEL: name: split_two_memoperands
+    ; CHECK: liveins: $x10, $x11, $x14
+    ; CHECK-NEXT: {{  $}}
+    ; CHECK-NEXT: SW killed $x11, $x10, 0 :: (store (s32) into %ir.0)
+    ; CHECK-NEXT: SW killed $x14, killed $x10, 4 :: (store (s32) into %ir.0 + 4)
+    ; CHECK-NEXT: PseudoRET
+    PseudoSD_RV32_OPT killed $x11, killed $x14, killed $x10, 0 :: (store (s32) into %ir.0), (store (s32) into %ir.0 + 4)
+    PseudoRET
+
+...
+---
+# The assignment does not depend on the order of the memory operands.
+name: split_two_memoperands_reversed
+body: |
+  bb.0:
+    liveins: $x10, $x11, $x14
+
+    ; CHECK-LABEL: name: split_two_memoperands_reversed
+    ; CHECK: liveins: $x10, $x11, $x14
+    ; CHECK-NEXT: {{  $}}
+    ; CHECK-NEXT: SW killed $x11, $x10, 0 :: (store (s32) into %ir.0)
+    ; CHECK-NEXT: SW killed $x14, killed $x10, 4 :: (store (s32) into %ir.0 + 4)
+    ; CHECK-NEXT: PseudoRET
+    PseudoSD_RV32_OPT killed $x11, killed $x14, killed $x10, 0 :: (store (s32) into %ir.0 + 4), (store (s32) into %ir.0)
+    PseudoRET
+
+...
+---
+# Memory operands on unrelated pointers cannot be matched to a half; both
+# halves keep all of them.
+name: split_memoperands_different_pointers
+body: |
+  bb.0:
+    liveins: $x10
+
+    ; CHECK-LABEL: name: split_memoperands_different_pointers
+    ; CHECK: liveins: $x10
+    ; CHECK-NEXT: {{  $}}
+    ; CHECK-NEXT: $x11 = LW $x10, 0 :: (load (s32) from %ir.0), (load (s32) from %ir.1)
+    ; CHECK-NEXT: $x13 = LW killed $x10, 4 :: (load (s32) from %ir.0), (load (s32) from %ir.1)
+    ; CHECK-NEXT: $x10 = ADD killed $x11, killed $x13
+    ; CHECK-NEXT: PseudoRET implicit $x10
+    $x11, $x13 = PseudoLD_RV32_OPT killed $x10, 0 :: (load (s32) from %ir.0), (load (s32) from %ir.1)
+    $x10 = ADD killed $x11, killed $x13
     PseudoRET implicit $x10
 
 ...

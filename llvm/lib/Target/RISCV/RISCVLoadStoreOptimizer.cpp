@@ -875,11 +875,41 @@ void RISCVLoadStoreOptImpl::splitLdSdIntoTwo(MachineBasicBlock &MBB,
     MIB2.addBlockAddress(OffsetOp.getBlockAddress(), BaseOffset + 4,
                          OffsetOp.getTargetFlags());
 
-  // Copy memory operands if the original instruction had them
-  // FIXME: This is overly conservative; the new instruction accesses 4 bytes,
-  // not 8.
-  MIB1.cloneMemRefs(*MI);
-  MIB2.cloneMemRefs(*MI);
+  // Give each half a memory operand describing only the 4 bytes it accesses.
+  // The pseudo carries the (deduplicated) memory operands of the two word
+  // accesses it was formed from. Recover the halves from a single operand, or
+  // from two operands that address the same memory 4 bytes apart. Otherwise
+  // fall back to copying all of them, which is conservative but correct.
+  MachineFunction &MF = *MBB.getParent();
+  MachineMemOperand *LoMMO = nullptr, *HiMMO = nullptr;
+  if (MI->hasOneMemOperand()) {
+    const MachineMemOperand *MMO = *MI->memoperands_begin();
+    LoMMO = MF.getMachineMemOperand(MMO, 0, LLT::scalar(32));
+    HiMMO = MF.getMachineMemOperand(MMO, 4, LLT::scalar(32));
+  } else if (MI->getNumMemOperands() == 2) {
+    MachineMemOperand *A = MI->memoperands()[0];
+    MachineMemOperand *B = MI->memoperands()[1];
+    const MachinePointerInfo &PIA = A->getPointerInfo();
+    const MachinePointerInfo &PIB = B->getPointerInfo();
+    if (A->getSize() == LocationSize::precise(4) &&
+        B->getSize() == LocationSize::precise(4) && PIA.V == PIB.V &&
+        PIA.AddrSpace == PIB.AddrSpace) {
+      if (PIA.Offset + 4 == PIB.Offset) {
+        LoMMO = A;
+        HiMMO = B;
+      } else if (PIB.Offset + 4 == PIA.Offset) {
+        LoMMO = B;
+        HiMMO = A;
+      }
+    }
+  }
+  if (LoMMO && HiMMO) {
+    MIB1.addMemOperand(LoMMO);
+    MIB2.addMemOperand(HiMMO);
+  } else {
+    MIB1.cloneMemRefs(*MI);
+    MIB2.cloneMemRefs(*MI);
+  }
 
   // Remove the original paired instruction and update iterator
   MBBI = MBB.erase(MBBI);

@@ -27,6 +27,13 @@ def : GINodeEquiv<G_MERGE_VALUES, RISCVBuildPairF64>;
 def RISCVSplitF64     : RVSDNode<"SplitF64", SDT_RISCVSplitF64>;
 def : GINodeEquiv<G_UNMERGE_VALUES, RISCVSplitF64>;
 
+// f64 -> f32 conversion with the rounding mode passed as a TargetConstant
+// operand using the RISCVFPRndMode enum. Used to round to odd for f64 -> bf16.
+def SDT_RISCVFCVT_S_D_RM
+    : SDTypeProfile<1, 2, [SDTCisVT<0, f32>, SDTCisVT<1, f64>,
+                           SDTCisVT<2, XLenVT>]>;
+def riscv_fcvt_s_d_rm : RVSDNode<"FCVT_S_D_RM", SDT_RISCVFCVT_S_D_RM>;
+
 //===----------------------------------------------------------------------===//
 // Operand and SDNode transformation definitions.
 //===----------------------------------------------------------------------===//
@@ -247,6 +254,8 @@ let Predicates = [HasStdExtD] in {
 // f64 -> f32, f32 -> f64
 def : Pat<(any_fpround FPR64:$rs1), (FCVT_S_D FPR64:$rs1, FRM_DYN)>;
 def : Pat<(any_fpextend FPR32:$rs1), (FCVT_D_S FPR32:$rs1, FRM_RNE)>;
+def : Pat<(riscv_fcvt_s_d_rm FPR64:$rs1, timm:$frm),
+          (FCVT_S_D FPR64:$rs1, timm:$frm)>;
 } // Predicates = [HasStdExtD]
 
 let Predicates = [HasStdExtZdinx, IsRV64] in {

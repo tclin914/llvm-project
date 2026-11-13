@@ -673,6 +673,8 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
     setOperationAction(ISD::FCOPYSIGN, MVT::bf16, Custom);
     setOperationAction({ISD::FP_TO_SINT, ISD::FP_TO_UINT}, XLenVT, Custom);
     setOperationAction({ISD::SINT_TO_FP, ISD::UINT_TO_FP}, XLenVT, Custom);
+    // There is no fcvt.bf16.d, so f64->bf16 needs a round-to-odd f32 step.
+    setOperationAction(ISD::FP_ROUND, MVT::bf16, Custom);
   }
 
   if (Subtarget.hasStdExtZfhminOrZhinxmin()) {
@@ -8422,6 +8424,30 @@ static SDValue lowerCttzElts(SDValue Op, SelectionDAG &DAG,
 static SDValue lowerCONVERT_FROM_ARBITRARY_FP(SDValue Op, SelectionDAG &DAG,
                                               const RISCVSubtarget &Subtarget);
 
+// Round the f64 Src to f32 using round-to-odd: truncate towards zero and then
+// OR the inexact (sticky) bit into the LSB of the result. If the truncated
+// value is even, this moves it to the odd neighbour on the far side of Src; if
+// it is already odd, it is kept. NaN compares unordered, so the sticky bit is
+// set for it too, which just changes the payload of a NaN that stays a NaN.
+static SDValue roundF64ToF32Odd(SDValue Src, const SDLoc &DL, SelectionDAG &DAG,
+                                const RISCVSubtarget &Subtarget) {
+  MVT XLenVT = Subtarget.getXLenVT();
+  SDValue Narrow =
+      DAG.getNode(RISCVISD::FCVT_S_D_RM, DL, MVT::f32, Src,
+                  DAG.getTargetConstant(RISCVFPRndMode::RTZ, DL, XLenVT));
+  SDValue NarrowAsWide = DAG.getNode(ISD::FP_EXTEND, DL, MVT::f64, Narrow);
+  SDValue Sticky = DAG.getSetCC(DL, XLenVT, Src, NarrowAsWide, ISD::SETUNE);
+
+  SDValue NarrowBits =
+      Subtarget.is64Bit()
+          ? DAG.getNode(RISCVISD::FMV_X_ANYEXTW_RV64, DL, XLenVT, Narrow)
+          : DAG.getNode(ISD::BITCAST, DL, XLenVT, Narrow);
+  SDValue Bits = DAG.getNode(ISD::OR, DL, XLenVT, NarrowBits, Sticky);
+  if (Subtarget.is64Bit())
+    return DAG.getNode(RISCVISD::FMV_W_X_RV64, DL, MVT::f32, Bits);
+  return DAG.getNode(ISD::BITCAST, DL, MVT::f32, Bits);
+}
+
 SDValue RISCVTargetLowering::LowerOperation(SDValue Op,
                                             SelectionDAG &DAG) const {
   switch (Op.getOpcode()) {
@@ -8691,8 +8717,25 @@ SDValue RISCVTargetLowering::LowerOperation(SDValue Op,
     if (isPromotedOpNeedingSplit(Op, Subtarget, *this))
       return SplitVectorOp(Op, DAG);
     return lowerFMAXIMUM_FMINIMUM(Op, DAG, Subtarget);
-  case ISD::FP_EXTEND:
   case ISD::FP_ROUND:
+    if (Op.getValueType() == MVT::bf16) {
+      // Zfbfmin only has fcvt.bf16.s. Converting f64->f32->bf16 would round
+      // twice, so first round the f64 to f32 using round-to-odd, which keeps
+      // enough information for the final rounding to bf16 to be exact. This
+      // matches the vector lowering, which uses vfncvt.rod.f.f.w.
+      SDValue Src = Op.getOperand(0);
+      if (Src.getValueType() != MVT::f64)
+        return Op;
+      SDLoc DL(Op);
+      SDValue Narrow =
+          Op.getConstantOperandVal(1) == 1
+              ? DAG.getNode(ISD::FP_ROUND, DL, MVT::f32, Src, Op.getOperand(1))
+              : roundF64ToF32Odd(Src, DL, DAG, Subtarget);
+      return DAG.getNode(ISD::FP_ROUND, DL, MVT::bf16, Narrow,
+                         Op.getOperand(1));
+    }
+    [[fallthrough]];
+  case ISD::FP_EXTEND:
     return lowerVectorFPExtendOrRound(Op, DAG);
   case ISD::STRICT_FP_ROUND:
   case ISD::STRICT_FP_EXTEND:

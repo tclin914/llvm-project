@@ -1307,7 +1307,13 @@ define bfloat @fcvt_bf16_d(double %a) nounwind {
 ;
 ; R32IDZFBFMIN-LABEL: fcvt_bf16_d:
 ; R32IDZFBFMIN:       # %bb.0:
-; R32IDZFBFMIN-NEXT:    fcvt.s.d fa5, fa0
+; R32IDZFBFMIN-NEXT:    fcvt.s.d fa5, fa0, rtz
+; R32IDZFBFMIN-NEXT:    fcvt.d.s fa4, fa5
+; R32IDZFBFMIN-NEXT:    feq.d a0, fa0, fa4
+; R32IDZFBFMIN-NEXT:    fmv.x.w a1, fa5
+; R32IDZFBFMIN-NEXT:    xori a0, a0, 1
+; R32IDZFBFMIN-NEXT:    or a0, a1, a0
+; R32IDZFBFMIN-NEXT:    fmv.w.x fa5, a0
 ; R32IDZFBFMIN-NEXT:    fcvt.bf16.s fa0, fa5
 ; R32IDZFBFMIN-NEXT:    ret
 ;
@@ -1335,7 +1341,13 @@ define bfloat @fcvt_bf16_d(double %a) nounwind {
 ;
 ; RV64IDZFBFMIN-LABEL: fcvt_bf16_d:
 ; RV64IDZFBFMIN:       # %bb.0:
-; RV64IDZFBFMIN-NEXT:    fcvt.s.d fa5, fa0
+; RV64IDZFBFMIN-NEXT:    fcvt.s.d fa5, fa0, rtz
+; RV64IDZFBFMIN-NEXT:    fcvt.d.s fa4, fa5
+; RV64IDZFBFMIN-NEXT:    feq.d a0, fa0, fa4
+; RV64IDZFBFMIN-NEXT:    fmv.x.w a1, fa5
+; RV64IDZFBFMIN-NEXT:    xori a0, a0, 1
+; RV64IDZFBFMIN-NEXT:    or a0, a1, a0
+; RV64IDZFBFMIN-NEXT:    fmv.w.x fa5, a0
 ; RV64IDZFBFMIN-NEXT:    fcvt.bf16.s fa0, fa5
 ; RV64IDZFBFMIN-NEXT:    ret
 ;

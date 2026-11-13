@@ -61,10 +61,8 @@ def : Pat<(riscv_fmv_x_signexth (bf16 FPR16:$src)), (FMV_X_H FPR16:$src)>;
 } // Predicates = [HasStdExtZfbfmin]
 
 let Predicates = [HasStdExtZfbfmin, HasStdExtD] in {
-// f64 -> bf16
-// FIXME: This pattern double rounds.
-def : Pat<(bf16 (fpround FPR64:$rs1)),
-          (FCVT_BF16_S (FCVT_S_D FPR64:$rs1, FRM_DYN), FRM_DYN)>;
+// f64 -> bf16 is custom lowered through a round-to-odd f32 step to avoid
+// double rounding; see RISCVTargetLowering::LowerOperation.
 // bf16 -> f64
 def : Pat<(fpextend (bf16 FPR16:$rs1)),
           (FCVT_D_S (FCVT_S_BF16 FPR16:$rs1, FRM_DYN), FRM_RNE)>;

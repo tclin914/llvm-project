@@ -2071,12 +2071,6 @@ RISCVTTIImpl::getIntrinsicInstrCost(const IntrinsicCostAttributes &ICA,
     auto *StepVecTy = VectorType::get(StepTy, ValTy->getElementCount());
     auto StepLT = getTypeLegalizationCost(StepVecTy);
 
-    // Currently expandVectorFindLastActive cannot handle step vector split.
-    // So return invalid when the type needs split.
-    // FIXME: Remove this if expandVectorFindLastActive supports split vector.
-    if (StepLT.first > 1)
-      return InstructionCost::getInvalid();
-
     InstructionCost Cost = 0;
     unsigned Opcodes[] = {RISCV::VID_V, RISCV::VREDMAXU_VS, RISCV::VMV_X_S};
 
@@ -2085,6 +2079,17 @@ RISCVTTIImpl::getIntrinsicInstrCost(const IntrinsicCostAttributes &ICA,
     Cost += getCFInstrCost(Instruction::CondBr, CostKind, nullptr);
     Cost += StepLT.first *
             getRISCVInstructionCost(Opcodes, StepLT.second, CostKind);
+    // When the stepvector needs splitting, expandVectorFindLastActive splits
+    // the operation instead and combines each pair of halves with a vcpop.m on
+    // the high mask, a branch and an add of the low element count.
+    if (StepLT.first > 1)
+      Cost +=
+          (StepLT.first - 1) *
+          (getRISCVInstructionCost(RISCV::VCPOP_M, MaskLT.second, CostKind) +
+           getCFInstrCost(Instruction::CondBr, CostKind, nullptr) +
+           getArithmeticInstrCost(Instruction::Add,
+                                  Type::getInt64Ty(ValTy->getContext()),
+                                  CostKind));
     Cost += getCastInstrCost(Instruction::ZExt,
                              Type::getInt64Ty(ValTy->getContext()), StepTy,
                              TTI::CastContextHint::None, CostKind, nullptr);

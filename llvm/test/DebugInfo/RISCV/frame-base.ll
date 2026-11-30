@@ -9,22 +9,22 @@
 ;   with a frame pointer:    .cfi_def_cfa s0, VarArgsSaveSize  ->  CFA - VarArgsSaveSize
 ;   without a frame pointer: .cfi_def_cfa_offset StackSize     ->  CFA - StackSize
 ;
-; A local is only described with DW_OP_fbreg when getFrameIndexReference
-; addresses it from the frame register. Locals addressed from another register
-; (e.g. sp in a frame-pointer function) are DW_OP_bregN and do not use
-; DW_AT_frame_base at all.
+; Debug info always addresses a local from the frame register, even when the
+; code itself uses sp because the offset fits a compressed immediate, so the
+; location is DW_OP_fbreg and stays valid through the epilogue. Only slots that
+; cannot be addressed from the frame register (bp or sp with stack realignment)
+; are DW_OP_bregN.
 
 declare void @sink(ptr)
 
-; Frame pointer, no varargs: frame base is the CFA itself. The local is within
-; reach of sp, so it is addressed from sp and described as DW_OP_breg2 rather
-; than DW_OP_fbreg.
+; Frame pointer, no varargs: frame base is the CFA itself. The code addresses
+; the local from sp (compressible), the debug info from s0.
 ; ASM-LABEL: withfp:
 ; ASM:         .cfi_def_cfa s0, 0
 ; ASM:         lw a0, 12(sp)
 ; CHECK:       DW_AT_frame_base (DW_OP_call_frame_cfa)
 ; CHECK-NEXT:  DW_AT_name ("withfp")
-; CHECK:       DW_AT_location (DW_OP_breg2 X2+12)
+; CHECK:       DW_AT_location (DW_OP_fbreg -20)
 define i32 @withfp() #0 !dbg !10 {
   %a = alloca i32
     #dbg_declare(ptr %a, !11, !DIExpression(), !12)
@@ -33,8 +33,24 @@ define i32 @withfp() #0 !dbg !10 {
   ret i32 %v, !dbg !12
 }
 
+; Same with a DBG_VALUE of the slot address instead of a dbg_declare: the frame
+; index in the DBG_VALUE is also resolved to s0 in PEI.
+; ASM-LABEL: withfp_dbgvalue:
+; ASM:         .cfi_def_cfa s0, 0
+; ASM:         lw a0, 12(sp)
+; CHECK:       DW_AT_frame_base (DW_OP_call_frame_cfa)
+; CHECK-NEXT:  DW_AT_name ("withfp_dbgvalue")
+; CHECK:       DW_AT_location (DW_OP_fbreg -20)
+define i32 @withfp_dbgvalue() #0 !dbg !60 {
+  %a = alloca i32
+    #dbg_value(ptr %a, !61, !DIExpression(DW_OP_deref), !62)
+  call void @sink(ptr %a), !dbg !62
+  %v = load i32, ptr %a, !dbg !62
+  ret i32 %v, !dbg !62
+}
+
 ; Frame pointer forced by a variable-sized object: sp is not stable, so the
-; local is addressed from s0 and described as DW_OP_fbreg.
+; code addresses the local from s0 as well.
 ; ASM-LABEL: dynalloca:
 ; ASM:         .cfi_def_cfa s0, 0
 ; ASM:         lw a0, -28(s0)
@@ -70,8 +86,10 @@ define i32 @nofp() #1 !dbg !30 {
 ; padded to 64 bytes).
 ; ASM-LABEL: va:
 ; ASM:         .cfi_def_cfa s0, 64
+; ASM:         lw a0, 12(sp)
 ; CHECK:       DW_AT_frame_base (DW_OP_call_frame_cfa, DW_OP_consts -64, DW_OP_plus)
 ; CHECK-NEXT:  DW_AT_name ("va")
+; CHECK:       DW_AT_location (DW_OP_fbreg -20)
 define i32 @va(i32 %n, ...) #0 !dbg !40 {
   %a = alloca i32
     #dbg_declare(ptr %a, !41, !DIExpression(), !42)
@@ -134,3 +152,7 @@ attributes #2 = { "frame-pointer"="none" "target-features"="+v" }
 !50 = distinct !DISubprogram(name: "rvv", file: !1, line: 5, type: !4, scopeLine: 5, spFlags: DISPFlagDefinition, unit: !0)
 !51 = !DILocalVariable(name: "a", scope: !50, file: !1, line: 5, type: !6)
 !52 = !DILocation(line: 5, scope: !50)
+
+!60 = distinct !DISubprogram(name: "withfp_dbgvalue", file: !1, line: 6, type: !4, scopeLine: 6, spFlags: DISPFlagDefinition, unit: !0)
+!61 = !DILocalVariable(name: "a", scope: !60, file: !1, line: 6, type: !6)
+!62 = !DILocation(line: 6, scope: !60)

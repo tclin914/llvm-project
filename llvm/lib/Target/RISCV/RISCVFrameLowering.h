@@ -34,6 +34,19 @@ public:
   StackOffset getFrameIndexReference(const MachineFunction &MF, int FI,
                                      Register &FrameReg) const override;
 
+  /// Like getFrameIndexReference, but when \p PreferSP is set and both s0 and
+  /// sp can address the slot, pick sp if the offset fits a compressed
+  /// load/store immediate. Only frame index elimination should pass true;
+  /// debug info callers want the frame register so the location stays valid
+  /// through the whole function.
+  StackOffset getFrameIndexReference(const MachineFunction &MF, int FI,
+                                     Register &FrameReg, bool PreferSP) const;
+
+  StackOffset
+  getFrameIndexReferencePreferSP(const MachineFunction &MF, int FI,
+                                 Register &FrameReg,
+                                 bool IgnoreSPUpdates) const override;
+
   DwarfFrameBase getDwarfFrameBase(const MachineFunction &MF) const override;
 
   void determineCalleeSaves(MachineFunction &MF, BitVector &SavedRegs,

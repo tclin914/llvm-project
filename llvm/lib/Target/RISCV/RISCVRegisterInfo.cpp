@@ -595,8 +595,8 @@ bool RISCVRegisterInfo::eliminateFrameIndex(MachineBasicBlock::iterator II,
 
   int FrameIndex = MI.getOperand(FIOperandNum).getIndex();
   Register FrameReg;
-  StackOffset Offset =
-      getFrameLowering(MF)->getFrameIndexReference(MF, FrameIndex, FrameReg);
+  StackOffset Offset = getFrameLowering(MF)->getFrameIndexReference(
+      MF, FrameIndex, FrameReg, /*PreferSP=*/true);
   bool IsRVVSpill = RISCV::isRVVSpill(MI);
   if (!IsRVVSpill)
     Offset += StackOffset::getFixed(MI.getOperand(FIOperandNum + 1).getImm());
@@ -776,9 +776,9 @@ bool RISCVRegisterInfo::needsFrameBaseReg(MachineInstr *MI,
       return false;
 
     // If the FP-relative offset doesn't fit, fall through to check the
-    // SP-relative offset. getFrameIndexReference may select SP over FP when
-    // the SP offset fits in the compressed instruction immediate range, so a
-    // base register might not be needed.
+    // SP-relative offset. eliminateFrameIndex may select SP over FP when the
+    // SP offset fits in the compressed instruction immediate range, so a base
+    // register might not be needed.
   }
 
   // Assume 128 bytes spill slots size to estimate the maximum possible

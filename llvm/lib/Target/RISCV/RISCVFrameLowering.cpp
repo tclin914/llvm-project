@@ -1862,6 +1862,22 @@ void RISCVFrameLowering::emitZeroCallUsedRegs(BitVector RegsToZero,
 StackOffset
 RISCVFrameLowering::getFrameIndexReference(const MachineFunction &MF, int FI,
                                            Register &FrameReg) const {
+  return getFrameIndexReference(MF, FI, FrameReg, /*PreferSP=*/false);
+}
+
+// Statepoint stack maps prefer sp-relative slots. sp is only chosen when it is
+// stable through the function body, so IgnoreSPUpdates does not matter here.
+StackOffset
+RISCVFrameLowering::getFrameIndexReferencePreferSP(const MachineFunction &MF,
+                                                   int FI, Register &FrameReg,
+                                                   bool IgnoreSPUpdates) const {
+  return getFrameIndexReference(MF, FI, FrameReg, /*PreferSP=*/true);
+}
+
+StackOffset
+RISCVFrameLowering::getFrameIndexReference(const MachineFunction &MF, int FI,
+                                           Register &FrameReg,
+                                           bool PreferSP) const {
   const MachineFrameInfo &MFI = MF.getFrameInfo();
   const TargetRegisterInfo *RI = MF.getSubtarget().getRegisterInfo();
   const auto *RVFI = MF.getInfo<RISCVMachineFunctionInfo>();
@@ -1964,7 +1980,10 @@ RISCVFrameLowering::getFrameIndexReference(const MachineFunction &MF, int FI,
       // the function body: no dynamic SP adjustments for outgoing call args,
       // no variable-sized objects, and no RVV scalable stack regions.
       // hasReservedCallFrame() conservatively encompasses all these checks.
-      if (hasReservedCallFrame(MF)) {
+      // It is only an encoding preference for frame index elimination; debug
+      // info keeps the frame register so DW_OP_fbreg locations stay valid
+      // after the epilogue has restored sp.
+      if (PreferSP && hasReservedCallFrame(MF)) {
         // Both FP and SP are candidates.
         // Prefer SP when the SP-relative offset fits in the compressed
         // instruction immediate range.

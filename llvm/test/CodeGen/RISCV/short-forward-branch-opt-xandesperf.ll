@@ -2199,17 +2199,15 @@ define i64 @select_bbc_two_selects(i64 %v, i64 %w, i64 %x, i64 %y, i64 %z) {
 ;
 ; SFB-XANDES-LABEL: select_bbc_two_selects:
 ; SFB-XANDES:       # %bb.0: # %entry
-; SFB-XANDES-NEXT:    nds.bbs a4, 5, .LBB58_3
-; SFB-XANDES-NEXT:  # %bb.1: # %entry
-; SFB-XANDES-NEXT:    nds.bbs a4, 5, .LBB58_4
-; SFB-XANDES-NEXT:  .LBB58_2: # %entry
-; SFB-XANDES-NEXT:    add a0, a1, a2
-; SFB-XANDES-NEXT:    ret
-; SFB-XANDES-NEXT:  .LBB58_3: # %entry
-; SFB-XANDES-NEXT:    mv a1, a0
 ; SFB-XANDES-NEXT:    nds.bbc a4, 5, .LBB58_2
+; SFB-XANDES-NEXT:  # %bb.1: # %entry
+; SFB-XANDES-NEXT:    mv a2, a3
+; SFB-XANDES-NEXT:  .LBB58_2: # %entry
+; SFB-XANDES-NEXT:    nds.bbs a4, 5, .LBB58_4
+; SFB-XANDES-NEXT:  # %bb.3: # %entry
+; SFB-XANDES-NEXT:    mv a0, a1
 ; SFB-XANDES-NEXT:  .LBB58_4: # %entry
-; SFB-XANDES-NEXT:    add a0, a1, a3
+; SFB-XANDES-NEXT:    add a0, a0, a2
 ; SFB-XANDES-NEXT:    ret
 entry:
  %0 = and i64 %z, 32
@@ -2246,12 +2244,12 @@ define i64 @select_bbs_both_computed(i64 %A, i64 %B, i64 %C) {
 ;
 ; SFB-XANDES-LABEL: select_bbs_both_computed:
 ; SFB-XANDES:       # %bb.0: # %entry
-; SFB-XANDES-NEXT:    nds.bbs a2, 16, .LBB59_2
+; SFB-XANDES-NEXT:    add a3, a0, a1
+; SFB-XANDES-NEXT:    nds.bbc a2, 16, .LBB59_2
 ; SFB-XANDES-NEXT:  # %bb.1: # %entry
-; SFB-XANDES-NEXT:    add a0, a0, a1
-; SFB-XANDES-NEXT:    ret
-; SFB-XANDES-NEXT:  .LBB59_2:
-; SFB-XANDES-NEXT:    xor a0, a0, a1
+; SFB-XANDES-NEXT:    xor a3, a0, a1
+; SFB-XANDES-NEXT:  .LBB59_2: # %entry
+; SFB-XANDES-NEXT:    mv a0, a3
 ; SFB-XANDES-NEXT:    ret
 entry:
  %0 = add i64 %A, %B
@@ -2337,21 +2335,19 @@ define i64 @select_bbc_loop(ptr %p, i64 %n) {
 ; SFB-XANDES:       # %bb.0: # %entry
 ; SFB-XANDES-NEXT:    mv a2, a0
 ; SFB-XANDES-NEXT:    li a0, 0
-; SFB-XANDES-NEXT:    j .LBB61_2
 ; SFB-XANDES-NEXT:  .LBB61_1: # %body
-; SFB-XANDES-NEXT:    # in Loop: Header=BB61_2 Depth=1
-; SFB-XANDES-NEXT:    addi a1, a1, -1
-; SFB-XANDES-NEXT:    addi a2, a2, 8
-; SFB-XANDES-NEXT:    beqz a1, .LBB61_4
-; SFB-XANDES-NEXT:  .LBB61_2: # %body
 ; SFB-XANDES-NEXT:    # =>This Inner Loop Header: Depth=1
 ; SFB-XANDES-NEXT:    ld a3, 0(a2)
-; SFB-XANDES-NEXT:    nds.bbc a3, 0, .LBB61_1
+; SFB-XANDES-NEXT:    addi a1, a1, -1
+; SFB-XANDES-NEXT:    nds.bbc a3, 0, .LBB61_4
 ; SFB-XANDES-NEXT:  # %bb.3: # %body
-; SFB-XANDES-NEXT:    # in Loop: Header=BB61_2 Depth=1
+; SFB-XANDES-NEXT:    # in Loop: Header=BB61_1 Depth=1
 ; SFB-XANDES-NEXT:    add a0, a0, a3
-; SFB-XANDES-NEXT:    j .LBB61_1
-; SFB-XANDES-NEXT:  .LBB61_4: # %exit
+; SFB-XANDES-NEXT:  .LBB61_4: # %body
+; SFB-XANDES-NEXT:    # in Loop: Header=BB61_1 Depth=1
+; SFB-XANDES-NEXT:    addi a2, a2, 8
+; SFB-XANDES-NEXT:    bnez a1, .LBB61_1
+; SFB-XANDES-NEXT:  # %bb.2: # %exit
 ; SFB-XANDES-NEXT:    ret
 entry:
   br label %body
@@ -2582,17 +2578,15 @@ define i64 @select_beqc_two_selects(i64 %v, i64 %w, i64 %x, i64 %y, i64 %z) {
 ;
 ; SFB-XANDES-LABEL: select_beqc_two_selects:
 ; SFB-XANDES:       # %bb.0: # %entry
-; SFB-XANDES-NEXT:    nds.bnec a4, 7, .LBB67_3
-; SFB-XANDES-NEXT:  # %bb.1: # %entry
-; SFB-XANDES-NEXT:    nds.bnec a4, 7, .LBB67_4
-; SFB-XANDES-NEXT:  .LBB67_2: # %entry
-; SFB-XANDES-NEXT:    add a0, a1, a2
-; SFB-XANDES-NEXT:    ret
-; SFB-XANDES-NEXT:  .LBB67_3: # %entry
-; SFB-XANDES-NEXT:    mv a1, a0
 ; SFB-XANDES-NEXT:    nds.beqc a4, 7, .LBB67_2
+; SFB-XANDES-NEXT:  # %bb.1: # %entry
+; SFB-XANDES-NEXT:    mv a2, a3
+; SFB-XANDES-NEXT:  .LBB67_2: # %entry
+; SFB-XANDES-NEXT:    nds.bnec a4, 7, .LBB67_4
+; SFB-XANDES-NEXT:  # %bb.3: # %entry
+; SFB-XANDES-NEXT:    mv a0, a1
 ; SFB-XANDES-NEXT:  .LBB67_4: # %entry
-; SFB-XANDES-NEXT:    add a0, a1, a3
+; SFB-XANDES-NEXT:    add a0, a0, a2
 ; SFB-XANDES-NEXT:    ret
 entry:
  %0 = icmp eq i64 %z, 7
@@ -2645,21 +2639,19 @@ define i64 @select_bnec_loop(ptr %p, i64 %n) {
 ; SFB-XANDES:       # %bb.0: # %entry
 ; SFB-XANDES-NEXT:    mv a2, a0
 ; SFB-XANDES-NEXT:    li a0, 0
-; SFB-XANDES-NEXT:    j .LBB68_2
 ; SFB-XANDES-NEXT:  .LBB68_1: # %body
-; SFB-XANDES-NEXT:    # in Loop: Header=BB68_2 Depth=1
-; SFB-XANDES-NEXT:    addi a1, a1, -1
-; SFB-XANDES-NEXT:    addi a2, a2, 8
-; SFB-XANDES-NEXT:    beqz a1, .LBB68_4
-; SFB-XANDES-NEXT:  .LBB68_2: # %body
 ; SFB-XANDES-NEXT:    # =>This Inner Loop Header: Depth=1
 ; SFB-XANDES-NEXT:    ld a3, 0(a2)
-; SFB-XANDES-NEXT:    nds.bnec a3, 3, .LBB68_1
+; SFB-XANDES-NEXT:    addi a1, a1, -1
+; SFB-XANDES-NEXT:    nds.bnec a3, 3, .LBB68_4
 ; SFB-XANDES-NEXT:  # %bb.3: # %body
-; SFB-XANDES-NEXT:    # in Loop: Header=BB68_2 Depth=1
+; SFB-XANDES-NEXT:    # in Loop: Header=BB68_1 Depth=1
 ; SFB-XANDES-NEXT:    add a0, a0, a3
-; SFB-XANDES-NEXT:    j .LBB68_1
-; SFB-XANDES-NEXT:  .LBB68_4: # %exit
+; SFB-XANDES-NEXT:  .LBB68_4: # %body
+; SFB-XANDES-NEXT:    # in Loop: Header=BB68_1 Depth=1
+; SFB-XANDES-NEXT:    addi a2, a2, 8
+; SFB-XANDES-NEXT:    bnez a1, .LBB68_1
+; SFB-XANDES-NEXT:  # %bb.2: # %exit
 ; SFB-XANDES-NEXT:    ret
 entry:
   br label %body

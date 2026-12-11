@@ -959,3 +959,38 @@ let Predicates = [HasShortForwardBranchIALU] in {
   def PseudoCCNDS_BFOS : SFBNDS_BFO;
   def PseudoCCNDS_BFOZ : SFBNDS_BFO;
 }
+
+def CCtoNDSBBCS : SDNodeXForm<cond, [{
+  ISD::CondCode CC = N->get();
+  RISCVCC::CondCode RvCC = getRISCVCCForIntCC(CC);
+  RvCC = RISCVCC::getInverseBranchCondition(RvCC);
+  unsigned BccOpcode =
+      RISCVCC::getBrCond(RvCC, RISCV::Select_GPR_Using_CC_UImmLog2XLen_NDS);
+  return CurDAG->getTargetConstant(BccOpcode, SDLoc(N), MVT::i32);
+}]>;
+
+// Select on a single-bit test. The branch is nds.bbc/nds.bbs with the bit
+// index as the SFB rhs operand, so the select peephole can fold the true value
+// into the branch shadow like any other PseudoCCMOVGPR.
+let Predicates = [HasVendorXAndesPerf, HasShortForwardBranchIALU] in
+def : Pat<(riscv_selectcc (and (XLenVT GPR:$lhs), PowerOf2:$mask), 0,
+                          NDSbiCond:$cc, (XLenVT GPR:$truev), GPR:$falsev),
+          (PseudoCCMOVGPR GPR:$falsev, GPR:$truev, (CCtoNDSBBCS $cc),
+                          GPR:$lhs, (XLenVT (Log2 PowerOf2:$mask)))>;
+
+def CCtoNDSBC : SDNodeXForm<cond, [{
+  ISD::CondCode CC = N->get();
+  RISCVCC::CondCode RvCC = getRISCVCCForIntCC(CC);
+  RvCC = RISCVCC::getInverseBranchCondition(RvCC);
+  unsigned BccOpcode =
+      RISCVCC::getBrCond(RvCC, RISCV::Select_GPR_Using_CC_UImm7_NDS);
+  return CurDAG->getTargetConstant(BccOpcode, SDLoc(N), MVT::i32);
+}]>;
+
+// Select on a compare against a 7-bit unsigned immediate, branching with
+// nds.beqc/nds.bnec.
+let Predicates = [HasVendorXAndesPerf, HasShortForwardBranchIALU] in
+def : Pat<(riscv_selectcc (XLenVT GPR:$lhs), uimm7:$cimm, NDSbiCond:$cc,
+                          (XLenVT GPR:$truev), GPR:$falsev),
+          (PseudoCCMOVGPR GPR:$falsev, GPR:$truev, (CCtoNDSBC $cc),
+                          GPR:$lhs, uimm7:$cimm)>;
